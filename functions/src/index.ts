@@ -1,9 +1,11 @@
-import * as admin from "firebase-admin";
+import { initializeApp } from "firebase-admin/app";
+import { FieldValue, getFirestore } from "firebase-admin/firestore";
+import { getMessaging } from "firebase-admin/messaging";
 import { onDocumentCreated } from "firebase-functions/v2/firestore";
 
-admin.initializeApp();
-const db = admin.firestore();
-const messaging = admin.messaging();
+initializeApp();
+const db = getFirestore();
+const messaging = getMessaging();
 
 const SITE = "https://leadinglightsnetwork.org";
 
@@ -58,7 +60,7 @@ async function notify(n: {
     ...n,
     fromPhoto: n.fromPhoto ?? null,
     isRead: false,
-    createdAt: admin.firestore.FieldValue.serverTimestamp(),
+    createdAt: FieldValue.serverTimestamp(),
   });
 }
 
@@ -89,7 +91,7 @@ export const onPostCreated = onDocumentCreated("posts/{postId}", async (event) =
     follows.docs
       .map((d) => d.data().followerId as string)
       .filter((id) => id && id !== authorId)
-      .map((followerId) =>
+      .map((followerId: string) =>
         notify({
           userId: followerId, type: "group_activity",
           title: `${authorName} posted`, body, link: `/dashboard?post=${postId}`,
@@ -151,5 +153,5 @@ export const onBroadcastCreated = onDocumentCreated("broadcasts/{id}", async (ev
     });
     sent += res.successCount;
   }
-  await snap.ref.update({ status: "sent", sent, devices: tokens.length, sentAt: admin.firestore.FieldValue.serverTimestamp() });
+  await snap.ref.update({ status: "sent", sent, devices: tokens.length, sentAt: FieldValue.serverTimestamp() });
 });
