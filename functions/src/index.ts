@@ -1,139 +1,155 @@
 import * as admin from "firebase-admin";
-import * as functions from "firebase-functions/v2";
 import { onDocumentCreated } from "firebase-functions/v2/firestore";
 
 admin.initializeApp();
 const db = admin.firestore();
 const messaging = admin.messaging();
 
-// ─── Helper: send FCM to a user ────────────────────────────────────────────
+const SITE = "https://leadinglightsnetwork.org";
 
-async function sendToUser(
-  uid: string,
-  title: string,
-  body: string,
-  url: string
-): Promise<void> {
-  const tokensSnap = await db
-    .collection("fcmTokens")
-    .where("uid", "==", uid)
-    .get();
+/*
+ * One path for phone/browser pushes: every in-app notification doc
+ * (notifications/{id} with userId, title, body, link) is pushed to that
+ * person's devices. New posts and comments create notification docs, so
+ * they show in the bell AND arrive as a push, never twice.
+ *
+ * Field names match lib/types (Notification, Follow, Comment, Post).
+ */
 
+// ─── Push to one person's devices ─────────────────────────────────────────
+
+async function pushToUser(userId: string, title: string, body: string, link: string): Promise<void> {
+  const tokensSnap = await db.collection("fcmTokens").where("uid", "==", userId).get();
   if (tokensSnap.empty) return;
+  const tokens = tokensSnap.docs.map((d) => d.data().token as string).filter(Boolean);
+  if (!tokens.length) return;
 
-  const tokens = tokensSnap.docs.map((d) => d.data().token as string);
-
-  const message: admin.messaging.MulticastMessage = {
+  const result = await messaging.sendEachForMulticast({
     tokens,
     notification: { title, body },
     webpush: {
-      notification: { title, body, icon: "/next.svg" },
-      fcmOptions: { link: `https://llgp.vercel.app${url}` },
+      notification: { title, body, icon: "/icon-192.png" },
+      fcmOptions: { link: `${SITE}${link}` },
     },
-    data: { url },
-  };
-
-  const result = await messaging.sendEachForMulticast(message);
-
-  // Remove stale tokens
-  const staleTokens: string[] = [];
-  result.responses.forEach((resp, i) => {
-    if (!resp.success) staleTokens.push(tokens[i]);
+    data: { url: link },
   });
+
+  // Forget devices that no longer accept pushes.
+  const stale = result.responses
+    .map((r, i) => (!r.success && isStaleToken(r.error?.code) ? tokens[i] : null))
+    .filter((t): t is string => !!t);
   await Promise.all(
-    staleTokens.map((token) =>
-      db
-        .collection("fcmTokens")
-        .where("token", "==", token)
-        .get()
+    stale.map((token) =>
+      db.collection("fcmTokens").where("token", "==", token).get()
         .then((snap) => Promise.all(snap.docs.map((d) => d.ref.delete())))
     )
   );
 }
 
-// ─── Trigger 1: New notification doc → push to recipient ──────────────────
+function isStaleToken(code?: string): boolean {
+  return code === "messaging/registration-token-not-registered" || code === "messaging/invalid-registration-token";
+}
 
-export const onNotificationCreated = onDocumentCreated(
-  "notifications/{notifId}",
-  async (event) => {
-    const data = event.data?.data();
-    if (!data) return;
+async function notify(n: {
+  userId: string; type: string; title: string; body: string; link: string;
+  fromId?: string; fromName?: string; fromPhoto?: string | null;
+}): Promise<void> {
+  await db.collection("notifications").add({
+    ...n,
+    fromPhoto: n.fromPhoto ?? null,
+    isRead: false,
+    createdAt: admin.firestore.FieldValue.serverTimestamp(),
+  });
+}
 
-    const { uid, title, body, url } = data as {
-      uid: string;
-      title: string;
-      body: string;
-      url: string;
-    };
+// ─── Trigger 1: any new notification → push it ────────────────────────────
 
-    if (!uid || !title) return;
-    await sendToUser(uid, title, body || "", url || "/notifications");
+export const onNotificationCreated = onDocumentCreated("notifications/{notifId}", async (event) => {
+  const data = event.data?.data();
+  if (!data) return;
+  const userId = (data.userId ?? data.uid) as string | undefined;
+  const title = data.title as string | undefined;
+  if (!userId || !title) return;
+  await pushToUser(userId, title, (data.body as string) || "", (data.link ?? data.url ?? "/notifications") as string);
+});
+
+// ─── Trigger 2: new global post → tell the author's followers ─────────────
+
+export const onPostCreated = onDocumentCreated("posts/{postId}", async (event) => {
+  const post = event.data?.data();
+  if (!post || post.scope !== "global") return;
+
+  const authorId = post.authorId as string;
+  const authorName = (post.authorName as string) || "Someone you follow";
+  const body = ((post.body as string) || "").slice(0, 80);
+  const postId = event.params.postId;
+
+  const follows = await db.collection("follows").where("followeeId", "==", authorId).limit(500).get();
+  await Promise.all(
+    follows.docs
+      .map((d) => d.data().followerId as string)
+      .filter((id) => id && id !== authorId)
+      .map((followerId) =>
+        notify({
+          userId: followerId, type: "group_activity",
+          title: `${authorName} posted`, body, link: `/dashboard?post=${postId}`,
+          fromId: authorId, fromName: authorName, fromPhoto: (post.authorPhoto as string) ?? null,
+        })
+      )
+  );
+});
+
+// ─── Trigger 3: new comment on a post → tell the post's author ────────────
+
+export const onCommentCreated = onDocumentCreated("comments/{commentId}", async (event) => {
+  const c = event.data?.data();
+  if (!c || c.parentType !== "post" || !c.parentId) return;
+
+  const postSnap = await db.collection("posts").doc(c.parentId as string).get();
+  const postAuthorId = postSnap.data()?.authorId as string | undefined;
+  if (!postAuthorId || postAuthorId === c.authorId) return;
+
+  const name = (c.authorName as string) || "Someone";
+  await notify({
+    userId: postAuthorId, type: "comment",
+    title: `${name} commented on your post`, body: ((c.body as string) || "").slice(0, 80),
+    link: `/dashboard?post=${c.parentId}`,
+    fromId: c.authorId as string, fromName: name, fromPhoto: (c.authorPhoto as string) ?? null,
+  });
+});
+
+// ─── Trigger 4: admin announcement → push to every device ─────────────────
+
+export const onBroadcastCreated = onDocumentCreated("broadcasts/{id}", async (event) => {
+  const snap = event.data;
+  const b = snap?.data();
+  if (!snap || !b) return;
+
+  // The rules already limit this to global admins; check again server-side.
+  const sender = await db.collection("users").doc(String(b.createdBy ?? "")).get();
+  if (sender.data()?.role !== "global_admin") {
+    await snap.ref.update({ status: "refused", error: "Only global admins can send announcements." });
+    return;
   }
-);
-
-// ─── Trigger 2: New post → notify followers ────────────────────────────────
-
-export const onPostCreated = onDocumentCreated(
-  "posts/{postId}",
-  async (event) => {
-    const post = event.data?.data();
-    if (!post || post.scope !== "global") return;
-
-    const authorId = post.authorId as string;
-    const authorName = post.authorName as string;
-    const body = (post.body as string || "").slice(0, 80);
-    const postId = event.params.postId;
-
-    // Get followers of this author
-    const followsSnap = await db
-      .collection("follows")
-      .where("followingId", "==", authorId)
-      .limit(500)
-      .get();
-
-    if (followsSnap.empty) return;
-
-    await Promise.all(
-      followsSnap.docs.map((d) => {
-        const followerId = d.data().followerId as string;
-        if (followerId === authorId) return Promise.resolve();
-        return sendToUser(
-          followerId,
-          `${authorName} posted`,
-          body,
-          `/dashboard?post=${postId}`
-        );
-      })
-    );
+  const title = String(b.title ?? "").slice(0, 120);
+  const body = String(b.body ?? "").slice(0, 500);
+  if (!title || !body) {
+    await snap.ref.update({ status: "refused", error: "Title and message are required." });
+    return;
   }
-);
 
-// ─── Trigger 3: New comment → notify post author ──────────────────────────
-
-export const onCommentCreated = onDocumentCreated(
-  "comments/{commentId}",
-  async (event) => {
-    const comment = event.data?.data();
-    if (!comment) return;
-
-    const { postId, authorId: commenterId, authorName: commenterName, body } = comment as {
-      postId: string;
-      authorId: string;
-      authorName: string;
-      body: string;
-    };
-
-    const postSnap = await db.collection("posts").doc(postId).get();
-    if (!postSnap.exists) return;
-
-    const postAuthorId = postSnap.data()?.authorId as string;
-    if (!postAuthorId || postAuthorId === commenterId) return;
-
-    await sendToUser(
-      postAuthorId,
-      `${commenterName} commented on your post`,
-      (body || "").slice(0, 80),
-      `/dashboard?post=${postId}`
-    );
+  const tokens = (await db.collection("fcmTokens").get()).docs
+    .map((d) => d.data().token as string)
+    .filter(Boolean);
+  let sent = 0;
+  for (let i = 0; i < tokens.length; i += 500) {
+    const res = await messaging.sendEachForMulticast({
+      tokens: tokens.slice(i, i + 500),
+      notification: { title, body },
+      webpush: { notification: { title, body, icon: "/icon-192.png" }, fcmOptions: { link: `${SITE}/dashboard` } },
+      data: { url: "/dashboard" },
+    });
+    sent += res.successCount;
   }
-);
+  await snap.ref.update({ status: "sent", sent, devices: tokens.length, sentAt: admin.firestore.FieldValue.serverTimestamp() });
+});

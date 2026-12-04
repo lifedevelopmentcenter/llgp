@@ -5,7 +5,7 @@ import Link from "next/link";
 import {
   collection, query, where, orderBy, limit, onSnapshot,
   addDoc, serverTimestamp, doc, setDoc, getDocs, Timestamp,
-  deleteDoc, increment, updateDoc,
+  deleteDoc, increment, updateDoc, getDoc,
 } from "firebase/firestore";
 import { ref, uploadBytes, getDownloadURL } from "firebase/storage";
 import { ref as dbRef, onValue } from "firebase/database";
@@ -17,7 +17,7 @@ import { Button } from "@/components/ui/Button";
 import { Modal } from "@/components/ui/Modal";
 import { Textarea, Select } from "@/components/ui/Input";
 import { timeAgo } from "@/lib/utils";
-import type { Post, Announcement, UserProfile, Story, LiveEvent, Spotlight } from "@/lib/types";
+import type { Comment, Post, Announcement, UserProfile, Story, LiveEvent, Spotlight } from "@/lib/types";
 import { Radio, Plus, Globe, MessageSquare, Check, ChevronRight, X, Image, Link2, ChevronLeft, ExternalLink, Rocket, MoreHorizontal, Trash2 } from "lucide-react";
 import toast from "react-hot-toast";
 
@@ -397,6 +397,21 @@ export default function DashboardPage() {
   const [reacted, setReacted] = useState<Record<string, string>>({});
   const [commentingOn, setCommentingOn] = useState<string | null>(null);
   const [commentText, setCommentText] = useState("");
+  // A post opened from a link or notification (/dashboard?post=ID)
+  const [linkedPost, setLinkedPost] = useState<Post | null>(null);
+  useEffect(() => {
+    const id = new URLSearchParams(window.location.search).get("post");
+    if (!id) return;
+    getDoc(doc(db, COLLECTIONS.POSTS, id))
+      .then(snap => {
+        if (!snap.exists()) { toast("That post is no longer available."); return; }
+        setLinkedPost({ id: snap.id, ...snap.data() } as Post);
+        setCommentingOn(snap.id);
+        window.scrollTo({ top: 0 });
+      })
+      .catch(err => console.error("linked post", err));
+  }, []);
+  const closeLinked = () => { setLinkedPost(null); window.history.replaceState(null, "", "/dashboard"); };
 
   // Panels
   const [announcements, setAnnouncements] = useState<Announcement[]>([]);
@@ -550,6 +565,7 @@ export default function DashboardPage() {
     }
     setFeed(updateCounts);
     setFollowingFeed(updateCounts);
+    setLinkedPost(p => p ? updateCounts([p])[0] : p);
 
     try {
       if (existing === type) {
@@ -569,6 +585,13 @@ export default function DashboardPage() {
     setFollowingFeed(prev => prev.filter(p => p.id !== postId));
   };
 
+  /** Keep a post's comment count in step (feeds show it before the thread is opened). */
+  const bumpComments = (postId: string, by: 1 | -1) => {
+    const bump = (posts: Post[]) => posts.map(p => p.id === postId ? { ...p, commentCount: Math.max(0, (p.commentCount || 0) + by) } : p);
+    setFeed(bump); setFollowingFeed(bump); setLinkedPost(p => p ? bump([p])[0] : p);
+    updateDoc(doc(db, COLLECTIONS.POSTS, postId), { commentCount: increment(by) }).catch(err => console.error("comment count", err));
+  };
+
   const handleComment = async (postId: string) => {
     if (!profile || !commentText.trim()) return;
     try {
@@ -577,8 +600,8 @@ export default function DashboardPage() {
         authorId: profile.id, authorName: profile.displayName, authorPhoto: profile.photoURL || null,
         body: commentText.trim(), createdAt: serverTimestamp(), updatedAt: serverTimestamp(),
       });
-      setCommentText(""); setCommentingOn(null);
-      toast.success("Comment posted");
+      bumpComments(postId, 1);
+      setCommentText("");
     } catch { toast.error("Failed to post comment"); }
   };
 
@@ -796,6 +819,21 @@ export default function DashboardPage() {
             ))}
           </div>
 
+          {linkedPost && (
+            <div className="rounded-2xl ring-2 ring-indigo-200 bg-indigo-50/40 p-2">
+              <div className="flex items-center justify-between px-2 pb-2">
+                <p className="text-xs font-semibold text-indigo-700">Shared post</p>
+                <button onClick={closeLinked} className="text-xs text-slate-500 hover:text-slate-800">Close ✕</button>
+              </div>
+              <FeedPostCard post={linkedPost} myReaction={reacted[linkedPost.id]}
+                onReact={handleReact} commentingOn={commentingOn} commentText={commentText}
+                onCommentToggle={id => { setCommentingOn(p => p === id ? null : id); setCommentText(""); }}
+                onCommentChange={setCommentText} onCommentSubmit={handleComment} onCommentDeleted={id => bumpComments(id, -1)}
+                currentUserId={profile.id} currentUserPhoto={profile.photoURL}
+                isAdmin={profile.role === "global_admin"} onDelete={id => { handleDeletePost(id); closeLinked(); }} />
+            </div>
+          )}
+
           {/* 7. Feed */}
           {feedTab === "global" ? (
             feedLoading ? <FeedSkeleton /> :
@@ -805,7 +843,7 @@ export default function DashboardPage() {
                 <FeedPostCard key={post.id} post={post} myReaction={reacted[post.id]}
                   onReact={handleReact} commentingOn={commentingOn} commentText={commentText}
                   onCommentToggle={id => { setCommentingOn(p => p === id ? null : id); setCommentText(""); }}
-                  onCommentChange={setCommentText} onCommentSubmit={handleComment}
+                  onCommentChange={setCommentText} onCommentSubmit={handleComment} onCommentDeleted={id => bumpComments(id, -1)}
                   currentUserId={profile.id} currentUserPhoto={profile.photoURL}
                   isAdmin={profile.role === "global_admin"} onDelete={handleDeletePost} />
               ))}
@@ -833,7 +871,7 @@ export default function DashboardPage() {
                   <FeedPostCard key={post.id} post={post} myReaction={reacted[post.id]}
                     onReact={handleReact} commentingOn={commentingOn} commentText={commentText}
                     onCommentToggle={id => { setCommentingOn(p => p === id ? null : id); setCommentText(""); }}
-                    onCommentChange={setCommentText} onCommentSubmit={handleComment}
+                    onCommentChange={setCommentText} onCommentSubmit={handleComment} onCommentDeleted={id => bumpComments(id, -1)}
                     currentUserId={profile.id} currentUserPhoto={profile.photoURL}
                     isAdmin={profile.role === "global_admin"} onDelete={handleDeletePost} />
                 ))}
@@ -1231,6 +1269,7 @@ interface FeedPostCardProps {
   onCommentToggle: (postId: string) => void;
   onCommentChange: (text: string) => void;
   onCommentSubmit: (postId: string) => void;
+  onCommentDeleted?: (postId: string) => void;
   currentUserId?: string;
   currentUserPhoto?: string | null;
   isAdmin?: boolean;
@@ -1240,7 +1279,7 @@ interface FeedPostCardProps {
 function FeedPostCard({
   post, myReaction, onReact,
   commentingOn, commentText,
-  onCommentToggle, onCommentChange, onCommentSubmit,
+  onCommentToggle, onCommentChange, onCommentSubmit, onCommentDeleted,
   currentUserId, currentUserPhoto, isAdmin, onDelete,
 }: FeedPostCardProps) {
   const [menuOpen, setMenuOpen] = React.useState(false);
@@ -1362,7 +1401,9 @@ function FeedPostCard({
           <span>👍❤️🙏</span>
           <span>{totalReactions(post)} reactions</span>
         </div>
-        <span className="text-xs text-slate-400">{post.commentCount || 0} comments</span>
+        <button onClick={() => onCommentToggle(post.id)} className="text-xs text-slate-400 hover:text-slate-600 hover:underline">
+          {post.commentCount || 0} comment{post.commentCount === 1 ? "" : "s"}
+        </button>
       </div>
 
       {/* Action buttons */}
@@ -1390,9 +1431,12 @@ function FeedPostCard({
         </button>
       </div>
 
-      {/* Comment input */}
+      {/* Comments thread + input */}
       {commentingOn === post.id && (
-        <div className="px-4 pb-4 pt-2 border-t border-slate-100 flex gap-2">
+        <PostComments postId={post.id} currentUserId={currentUserId} isAdmin={isAdmin} onDeleted={() => onCommentDeleted?.(post.id)} />
+      )}
+      {commentingOn === post.id && (
+        <div className="px-4 pb-4 pt-2 flex gap-2">
           <textarea rows={2} value={commentText} onChange={e => onCommentChange(e.target.value)}
             placeholder="Write a comment…"
             className="flex-1 px-3 py-2 text-sm border border-slate-200 rounded-xl resize-none focus:outline-none focus:ring-2 focus:ring-indigo-500" />
@@ -1402,6 +1446,50 @@ function FeedPostCard({
           </button>
         </div>
       )}
+    </div>
+  );
+}
+
+/** The comments on one post, live, oldest first. Authors and admins can delete. */
+function PostComments({ postId, currentUserId, isAdmin, onDeleted }: {
+  postId: string; currentUserId?: string; isAdmin?: boolean; onDeleted: () => void;
+}) {
+  const [comments, setComments] = React.useState<Comment[] | null>(null);
+  React.useEffect(() => {
+    const q = query(collection(db, COLLECTIONS.COMMENTS), where("parentId", "==", postId));
+    return onSnapshot(q, snap => {
+      const list = snap.docs
+        .map(d => ({ id: d.id, ...d.data() } as Comment))
+        .filter(c => c.parentType === "post")
+        .sort((a, b) => (a.createdAt?.toMillis?.() ?? Date.now()) - (b.createdAt?.toMillis?.() ?? Date.now()));
+      setComments(list);
+    }, err => { console.error("comments", err); setComments([]); });
+  }, [postId]);
+
+  async function remove(id: string) {
+    try { await deleteDoc(doc(db, COLLECTIONS.COMMENTS, id)); onDeleted(); }
+    catch { toast.error("Couldn't delete that comment"); }
+  }
+
+  if (comments === null) return <p className="px-4 pt-3 text-xs text-slate-400 border-t border-slate-100">Loading comments…</p>;
+  return (
+    <div className="px-4 pt-3 space-y-3 border-t border-slate-100">
+      {!comments.length && <p className="text-xs text-slate-400">No comments yet. Be the first.</p>}
+      {comments.map(c => (
+        <div key={c.id} className="flex gap-2 group">
+          <Link href={`/profile/${c.authorId}`} className="shrink-0"><Avatar name={c.authorName} photoURL={c.authorPhoto} size="xs" /></Link>
+          <div className="min-w-0 flex-1 rounded-2xl bg-slate-50 px-3 py-2">
+            <div className="flex items-baseline gap-2">
+              <Link href={`/profile/${c.authorId}`} className="text-xs font-semibold text-slate-800 hover:underline">{c.authorName}</Link>
+              {c.createdAt && <span className="text-[11px] text-slate-400">{timeAgo(c.createdAt)}</span>}
+              {(c.authorId === currentUserId || isAdmin) && (
+                <button onClick={() => remove(c.id)} className="ml-auto text-[11px] text-slate-400 hover:text-red-600" title="Delete comment">Delete</button>
+              )}
+            </div>
+            <p className="text-sm text-slate-700 whitespace-pre-wrap break-words">{c.body}</p>
+          </div>
+        </div>
+      ))}
     </div>
   );
 }

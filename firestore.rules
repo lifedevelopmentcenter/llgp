@@ -34,6 +34,27 @@ service cloud.firestore {
       ];
     }
 
+    // Only these roles can approve money, travel and mission gates.
+    function isOpsApprover() {
+      return role() in ['global_admin', 'global_team_lead'];
+    }
+
+    // True when a write doesn't set or change the approval stamp.
+    function leavesApprovalAlone() {
+      return resource == null
+        ? !request.resource.data.keys().hasAny(['approvedAt', 'approvedBy', 'approvedByName'])
+        : !request.resource.data.diff(resource.data).affectedKeys().hasAny(['approvedAt', 'approvedBy', 'approvedByName']);
+    }
+
+    // Finance: others can plan and request; "approved" is for approvers only,
+    // and money can only be marked sent/spent/reconciled once it was approved.
+    function financeStatusAllowed() {
+      let next = request.resource.data.get('status', '');
+      return (resource != null && resource.data.get('status', '') == next)
+        || next in ['', 'planned', 'requested']
+        || (next in ['sent', 'spent', 'reconciled'] && resource != null && resource.data.get('approvedAt', null) != null);
+    }
+
     function canWriteGlobalOperation() {
       return role() in ['global_admin', 'global_team_lead', 'global_operations_member', 'missions_coordinator'];
     }
@@ -404,6 +425,16 @@ service cloud.firestore {
       allow create, update: if isAuth() && request.resource.data.viewerId == uid();
     }
 
+    // ── Announcements pushed to every device (sent by a Cloud Function) ──
+    match /broadcasts/{broadcastId} {
+      allow read: if isGlobalAdmin();
+      allow create: if isGlobalAdmin()
+        && request.resource.data.createdBy == uid()
+        && request.resource.data.title is string && request.resource.data.title.size() > 0 && request.resource.data.title.size() <= 120
+        && request.resource.data.body is string && request.resource.data.body.size() > 0 && request.resource.data.body.size() <= 500;
+      allow update, delete: if false;
+    }
+
     // ── Global Operations ─────────────────────────────────────
     match /globalOperationDocuments/{documentId} {
       allow read: if isGlobalOperationsRole();
@@ -426,12 +457,15 @@ service cloud.firestore {
 
       match /finance/{financeId} {
         allow read: if isGlobalOperationsRole();
-        allow create, update, delete: if canWriteFinanceOperations();
+        allow create, update: if isOpsApprover()
+          || (canWriteFinanceOperations() && leavesApprovalAlone() && financeStatusAllowed());
+        allow delete: if canWriteFinanceOperations();
       }
 
       match /travel/{travelId} {
         allow read: if isGlobalOperationsRole();
-        allow create, update, delete: if canWriteTravelOperations();
+        allow create, update: if isOpsApprover() || (canWriteTravelOperations() && leavesApprovalAlone());
+        allow delete: if canWriteTravelOperations();
       }
 
       match /meetings/{meetingId} {
@@ -441,7 +475,8 @@ service cloud.firestore {
 
       match /procedures/{procedureId} {
         allow read: if isGlobalOperationsRole();
-        allow create, update, delete: if canWriteMissionOperations();
+        allow create, update: if isOpsApprover() || (canWriteMissionOperations() && leavesApprovalAlone());
+        allow delete: if canWriteMissionOperations();
       }
     }
   }
