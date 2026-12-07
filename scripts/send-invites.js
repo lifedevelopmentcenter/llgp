@@ -23,7 +23,7 @@ const SEND = process.argv.includes("--send");
 const ONLY = (process.argv.find((a) => a.startsWith("--only=")) || "").slice(7).trim().toLowerCase();
 const LIMIT = Number((process.argv.find((a) => a.startsWith("--limit=")) || "--limit=90").slice(8));
 const FROM = "Leading Lights Network <leadinglights@hello.thelifedevelopmentcenter.org>";
-const REPLY_TO = "info@thecitylight.org";
+const REPLY_TO = "ldc@thelifedevelopmentcenter.org"; // Leading Lights is a Life Development Center programme
 const SITE = "https://leadinglightsnetwork.org";
 const SKIP = new Set([
   "test@gmail.com",
@@ -47,25 +47,25 @@ function firstName(p) {
 
 function emailHtml(name, link, email) {
   const gmail = /@(gmail|googlemail)\.com$/i.test(email);
-  return `<!doctype html><html><body style="margin:0;background:#f4f1ea;font-family:Georgia,'Times New Roman',serif;color:#1c2333">
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f4f1ea;padding:32px 12px"><tr><td align="center">
+  return `<!doctype html><html><body style="margin:0;background:#f5f2ea;font-family:Georgia,'Times New Roman',serif;color:#161617">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f5f2ea;padding:32px 12px"><tr><td align="center">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;background:#ffffff;border-radius:14px;overflow:hidden">
-<tr><td style="background:#0f1a42;padding:28px;text-align:center"><img src="${SITE}/logo.png" alt="Leading Lights" width="120" style="display:inline-block;max-width:120px;height:auto"></td></tr>
+<tr><td style="background:#161617;padding:26px;text-align:center"><img src="${SITE}/brand/logo-mark.png" alt="Leading Lights" width="52" height="52" style="display:inline-block;border-radius:6px"><div style="font-family:Arial,sans-serif;color:#ffffff;font-weight:bold;font-size:18px;margin-top:10px">Leading Lights</div><div style="font-family:Arial,sans-serif;color:#e2c274;font-size:10px;letter-spacing:3px;margin-top:4px">GLOBAL NETWORK</div></td></tr>
 <tr><td style="padding:32px 32px 8px;font-size:17px;line-height:1.6">
 <p style="margin:0 0 16px">Dear ${esc(name)},</p>
 <p style="margin:0 0 16px">Leading Lights has a new home. We've moved our community from the old app to <b>leadinglightsnetwork.org</b>, and your account came with you.</p>
 <p style="margin:0 0 16px">There you can share updates, pray with leaders around the world, join your nation's group and follow live events.</p>
 <p style="margin:0 0 24px">Passwords couldn't move across, so please set a new one to get in:</p>
 </td></tr>
-<tr><td align="center" style="padding:0 32px 24px"><a href="${link}" style="display:inline-block;background:#c8102e;color:#ffffff;text-decoration:none;font-family:Arial,sans-serif;font-weight:bold;font-size:16px;padding:14px 28px;border-radius:999px">Set my password</a></td></tr>
+<tr><td align="center" style="padding:0 32px 24px"><a href="${link}" style="display:inline-block;background:#8b2635;color:#ffffff;text-decoration:none;font-family:Arial,sans-serif;font-weight:bold;font-size:16px;padding:14px 28px;border-radius:999px">Set my password</a></td></tr>
 <tr><td style="padding:0 32px 28px;font-size:15px;line-height:1.6;color:#4a5161">
-${gmail ? `<p style="margin:0 0 12px">Using Gmail? You can skip the password: go to <a href="${SITE}/login" style="color:#0f1a42">${SITE.replace("https://", "")}</a> and choose <b>Continue with Google</b>.</p>` : ""}
+${gmail ? `<p style="margin:0 0 12px">Using Gmail? You can skip the password: go to <a href="${SITE}/login" style="color:#8b2635">${SITE.replace("https://", "")}</a> and choose <b>Continue with Google</b>.</p>` : ""}
 <p style="margin:0 0 12px">Sign in with this email address: <b>${esc(email)}</b></p>
 <p style="margin:0">Questions? Just reply to this email.</p>
-<p style="margin:20px 0 0;color:#1c2333">With love,<br>Pastor Lan and the Leading Lights team</p>
+<p style="margin:20px 0 0;color:#161617">With love,<br>Dr. Lanre Ijiwola<br>Life Development Center</p>
 </td></tr>
 </table>
-<p style="font-family:Arial,sans-serif;font-size:12px;color:#8a8f99;margin:16px 0 0">You're receiving this because you were a member of the Leading Lights app.</p>
+<p style="font-family:Arial,sans-serif;font-size:12px;color:#8a8f99;margin:16px 0 0">You're receiving this because you were a member of the Leading Lights app. Leading Lights is a programme of Life Development Center.</p>
 </td></tr></table></body></html>`;
 }
 
@@ -82,7 +82,8 @@ ${/@(gmail|googlemail)\.com$/i.test(email) ? `Using Gmail? Skip the password and
 Questions? Just reply to this email.
 
 With love,
-Pastor Lan and the Leading Lights team`;
+Dr. Lanre Ijiwola
+Life Development Center`;
 }
 
 async function main() {
