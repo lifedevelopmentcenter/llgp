@@ -479,5 +479,71 @@ service cloud.firestore {
         allow delete: if canWriteMissionOperations();
       }
     }
+    // ══ Leading Lights University (university.leadinglightsnetwork.org, own repo) ══
+    // Same Firebase project, so its rules live here. Enrollments, codes and payments are
+    // created only by the University server (Admin SDK).
+    function uniCourse(courseId) {
+      return get(/databases/$(database)/documents/uniCourses/$(courseId)).data;
+    }
+    function uniEnrolled(courseId) {
+      return isAuth() && exists(/databases/$(database)/documents/uniEnrollments/$(request.auth.uid + '_' + courseId));
+    }
+    function isApprovedMember() {
+      return isAuth() && userDoc().isActive == true;
+    }
+
+    match /uniCourses/{courseId} {
+      allow read: if resource.data.status in ['published', 'coming_soon']
+        || (isAuth() && (resource.data.authorId == uid() || isGlobalAdmin()));
+      allow create: if isGlobalAdmin() || (isApprovedMember()
+        && request.resource.data.authorId == uid()
+        && request.resource.data.official == false
+        && request.resource.data.level == 'community'
+        && request.resource.data.status == 'draft'
+        && request.resource.data.enrollCount == 0);
+      allow update: if isGlobalAdmin() || (isAuth()
+        && resource.data.authorId == uid()
+        && resource.data.status != 'pending'
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+             'title', 'subtitle', 'description', 'category', 'authorBio', 'outcomes',
+             'priceCents', 'outline', 'lessonCount', 'status', 'updatedAt'])
+        && (request.resource.data.status == resource.data.status
+            || request.resource.data.status in ['draft', 'pending']));
+      allow delete: if isGlobalAdmin()
+        || (isAuth() && resource.data.authorId == uid() && resource.data.status != 'published');
+
+      match /lessons/{lessonId} {
+        allow read: if resource.data.preview == true
+          || uniEnrolled(courseId)
+          || (isAuth() && (uniCourse(courseId).authorId == uid() || isGlobalAdmin()));
+        allow write: if isAuth() && (uniCourse(courseId).authorId == uid() || isGlobalAdmin());
+      }
+    }
+
+    match /uniEnrollments/{enrollId} {
+      allow read: if isAuth() && (enrollId.split('_')[0] == uid()
+        || resource.data.userId == uid() || isGlobalAdmin());
+      allow update: if isAuth() && resource.data.userId == uid()
+        && request.resource.data.diff(resource.data).affectedKeys()
+             .hasOnly(['completed', 'lastLessonId', 'percent', 'completedAt', 'updatedAt']);
+      allow create, delete: if isGlobalAdmin();
+    }
+
+    match /uniSubmissions/{subId} {
+      allow read: if isAuth() && (subId.split('_')[0] == uid() || resource.data.userId == uid()
+        || uniCourse(resource.data.courseId).authorId == uid() || isGlobalAdmin());
+      allow create, update: if isAuth() && subId.split('_')[0] == uid()
+        && request.resource.data.userId == uid();
+    }
+
+    match /uniWaitlist/{id} {
+      allow create, update: if isAuth() && request.resource.data.userId == uid()
+        && id == request.resource.data.courseId + '_' + uid();
+      allow read: if isGlobalAdmin();
+    }
+
+    match /uniAccessCodes/{code} { allow read, write: if isGlobalAdmin(); }
+    match /uniRedemptions/{id} { allow read: if isGlobalAdmin(); }
+    match /uniPayments/{id} { allow read, update: if isGlobalAdmin(); }
   }
 }
