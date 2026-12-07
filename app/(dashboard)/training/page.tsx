@@ -353,7 +353,7 @@ export default function TrainingPage() {
       <div className="flex items-start justify-between">
         <div>
           <p className="text-xs font-bold uppercase tracking-widest text-indigo-600 mb-0.5">Leading Lights University</p>
-          <h1 className="text-xl font-bold text-slate-900">Courses</h1>
+          <h1 className="page-title">Courses</h1>
           <p className="text-sm text-slate-500 mt-0.5">Train, grow and earn your certification</p>
         </div>
         {profile?.role === "global_admin" && (

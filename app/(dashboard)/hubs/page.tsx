@@ -142,7 +142,8 @@ export default function HubsPage() {
     <div className="space-y-5">
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-xl font-bold text-slate-900">Local Groups</h1>
+          <p className="eyebrow mb-1">Leadership</p>
+          <h1 className="page-title">Local Groups</h1>
           <p className="text-sm text-slate-500">{filtered.length} hub{filtered.length !== 1 ? "s" : ""}</p>
         </div>
         {canEdit && (

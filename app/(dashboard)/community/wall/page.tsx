@@ -170,7 +170,8 @@ export default function WallPage() {
       {/* Header */}
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-xl font-black text-slate-900">Prayer & Testimony</h1>
+          <p className="eyebrow mb-1">Community</p>
+          <h1 className="page-title">Prayer & Testimony</h1>
           <p className="text-sm text-slate-400 mt-0.5">Encourage each other across the globe</p>
         </div>
         <Button onClick={() => setModalOpen(true)}>

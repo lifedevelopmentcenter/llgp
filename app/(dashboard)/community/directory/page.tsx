@@ -83,7 +83,8 @@ export default function DirectoryPage() {
       {/* Header */}
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-xl font-black text-slate-900">Member Directory</h1>
+          <p className="eyebrow mb-1">Community</p>
+          <h1 className="page-title">Member Directory</h1>
           <p className="text-sm text-slate-400 mt-0.5">{sorted.length} of {users.length} members</p>
         </div>
         <div className="flex items-center gap-1 bg-white border border-slate-200 rounded-xl p-1 shadow-sm">

@@ -143,7 +143,8 @@ export default function ModerationPage() {
       <div>
         <div className="flex items-center gap-2.5 mb-1">
           <Shield className="w-5 h-5 text-indigo-600" />
-          <h1 className="text-xl font-black text-slate-900">Content Moderation</h1>
+          <p className="eyebrow mb-1">Admin</p>
+          <h1 className="page-title">Content Moderation</h1>
         </div>
         <p className="text-sm text-slate-400">Review reported content and pending approvals</p>
       </div>

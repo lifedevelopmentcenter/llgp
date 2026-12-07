@@ -239,7 +239,8 @@ export default function LivePage() {
       {/* Header */}
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-xl font-black text-slate-900">Live & Meetings</h1>
+          <p className="eyebrow mb-1">Gather</p>
+          <h1 className="page-title">Live & Meetings</h1>
           <p className="text-sm text-slate-400 mt-0.5">
             Join live events and scheduled meetings
           </p>

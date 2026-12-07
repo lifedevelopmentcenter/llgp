@@ -219,16 +219,16 @@ function NavLink({ item, onClose }: { item: NavItem; onClose?: () => void }) {
           className={cn(
             "flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium w-full transition-all duration-150",
             isChildActive
-              ? "bg-indigo-50 text-indigo-700"
-              : "text-slate-500 hover:bg-slate-100 hover:text-slate-800"
+              ? "text-white"
+              : "text-white/60 hover:bg-white/[0.06] hover:text-white"
           )}
         >
-          <span className={isChildActive ? "text-indigo-600" : ""}>{item.icon}</span>
+          <span className={isChildActive ? "text-gold-400" : ""}>{item.icon}</span>
           <span className="flex-1 text-left">{item.label}</span>
           {open ? <ChevronDown className="w-3.5 h-3.5 opacity-60" /> : <ChevronRight className="w-3.5 h-3.5 opacity-40" />}
         </button>
         {open && (
-          <div className="ml-6 mt-0.5 space-y-0.5 border-l-2 border-slate-100 pl-3">
+          <div className="ml-[21px] mt-0.5 mb-1 space-y-0.5 border-l border-white/10 pl-3">
             {item.children.map((child) => {
               const active = pathname === child.href;
               return (
@@ -238,7 +238,7 @@ function NavLink({ item, onClose }: { item: NavItem; onClose?: () => void }) {
                   onClick={onClose}
                   className={cn(
                     "block py-1.5 px-2 rounded-lg text-sm transition-colors duration-150",
-                    active ? "text-indigo-700 font-semibold" : "text-slate-500 hover:text-slate-900"
+                    active ? "text-gold-400 font-semibold" : "text-white/50 hover:text-white"
                   )}
                 >
                   {child.label}
@@ -259,11 +259,11 @@ function NavLink({ item, onClose }: { item: NavItem; onClose?: () => void }) {
       className={cn(
         "flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-all duration-150",
         active
-          ? "bg-indigo-50 text-indigo-700"
-          : "text-slate-500 hover:bg-slate-100 hover:text-slate-800"
+          ? "bg-white/[0.08] text-white shadow-[inset_3px_0_0_0_#c9a24b]"
+          : "text-white/60 hover:bg-white/[0.06] hover:text-white"
       )}
     >
-      <span className={active ? "text-indigo-600" : ""}>{item.icon}</span>
+      <span className={active ? "text-gold-400" : ""}>{item.icon}</span>
       {item.label}
       {item.badge && (
         <span className="ml-auto bg-rose-500 text-white text-[10px] font-bold rounded-full px-1.5 py-0.5">
@@ -290,12 +290,12 @@ export function Sidebar({ mobile, onClose }: SidebarProps) {
   });
 
   return (
-    <div className="flex flex-col h-full bg-white">
+    <div className="flex flex-col h-full bg-charcoal text-white">
       {/* Logo */}
-      <div className="lg:hidden flex items-center justify-between px-4 py-4 border-b border-slate-100">
-        <Logo variant="dark" size="sm" />
+      <div className="flex items-center justify-between px-5 h-16 border-b border-white/[0.07] shrink-0">
+        <Link href="/dashboard" onClick={onClose}><Logo variant="light" size="sm" /></Link>
         {mobile && (
-          <button onClick={onClose} className="p-1.5 rounded-lg hover:bg-slate-100 text-slate-400">
+          <button onClick={onClose} aria-label="Close menu" className="p-1.5 rounded-lg hover:bg-white/10 text-white/60">
             <X className="w-4 h-4" />
           </button>
         )}
@@ -306,7 +306,7 @@ export function Sidebar({ mobile, onClose }: SidebarProps) {
         {Object.entries(sections).map(([section, items]) => (
           <div key={section}>
             {SECTION_LABELS[section] && (
-              <p className="text-[10px] font-bold uppercase tracking-widest text-slate-400 px-3 pt-4 pb-1.5">
+              <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-gold-500/80 px-3 pt-5 pb-1.5">
                 {SECTION_LABELS[section]}
               </p>
             )}
@@ -319,21 +319,21 @@ export function Sidebar({ mobile, onClose }: SidebarProps) {
 
       {/* User block */}
       {profile && (
-        <div className="px-3 pb-3 pt-2 border-t border-slate-100 space-y-1">
+        <div className="px-3 pb-3 pt-2 border-t border-white/[0.07] space-y-1">
           <Link
             href={`/profile/${profile.id}`}
             onClick={onClose}
-            className="flex items-center gap-3 p-2.5 rounded-xl hover:bg-slate-50 transition-colors group"
+            className="flex items-center gap-3 p-2.5 rounded-xl hover:bg-white/[0.06] transition-colors group"
           >
             <Avatar name={profile.displayName ?? "?"} photoURL={profile.photoURL} size="sm" />
             <div className="flex-1 min-w-0">
-              <p className="text-sm font-semibold text-slate-900 truncate">{profile.displayName}</p>
-              <p className="text-xs text-slate-400 truncate">{ROLE_LABELS[role]}</p>
+              <p className="text-sm font-semibold text-white truncate">{profile.displayName}</p>
+              <p className="text-xs text-white/45 truncate">{ROLE_LABELS[role]}</p>
             </div>
           </Link>
           <button
             onClick={logOut}
-            className="w-full flex items-center gap-3 px-3 py-2 rounded-xl text-sm text-slate-400 hover:text-red-600 hover:bg-red-50 transition-all"
+            className="w-full flex items-center gap-3 px-3 py-2 rounded-xl text-sm text-white/45 hover:text-white hover:bg-white/[0.06] transition-all"
           >
             <LogOut className="w-4 h-4" />
             Sign out

@@ -1,5 +1,9 @@
 import type { Metadata, Viewport } from "next";
 import "./globals.css";
+import { Archivo, Source_Serif_4 } from "next/font/google";
+
+const archivo = Archivo({ subsets: ["latin"], variable: "--font-archivo", display: "swap" });
+const serif = Source_Serif_4({ subsets: ["latin"], variable: "--font-source-serif", display: "swap", style: ["normal", "italic"] });
 import { AuthProvider } from "@/contexts/AuthContext";
 import { Toaster } from "react-hot-toast";
 
@@ -24,7 +28,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html lang="en">
+    <html lang="en" className={`${archivo.variable} ${serif.variable}`}>
       <body>
         <AuthProvider>
           {children}
@@ -33,8 +37,8 @@ export default function RootLayout({
             toastOptions={{
               duration: 4000,
               style: {
-                background: "#1e293b",
-                color: "#f8fafc",
+                background: "#161617",
+                color: "#f5f2ea",
                 borderRadius: "10px",
                 fontSize: "14px",
               },

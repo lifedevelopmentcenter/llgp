@@ -142,7 +142,8 @@ export default function GroupsPage() {
       {/* Header */}
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-xl font-black text-slate-900">Group Spaces</h1>
+          <p className="eyebrow mb-1">Community</p>
+          <h1 className="page-title">Group Spaces</h1>
           <p className="text-sm text-slate-400 mt-0.5">{groups.length} group{groups.length !== 1 ? "s" : ""} · Stay connected</p>
         </div>
         {canCreate && (

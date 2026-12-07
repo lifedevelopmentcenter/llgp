@@ -40,15 +40,15 @@ function NotificationBanner() {
   }
 
   return (
-    <div className="bg-indigo-600 text-white px-4 py-2 flex items-center justify-between gap-3 text-sm">
+    <div className="bg-charcoal-2 text-white/85 px-4 py-2.5 flex items-center justify-between gap-3 text-sm">
       <div className="flex items-center gap-2">
-        <Bell className="w-4 h-4 shrink-0" />
+        <Bell className="w-4 h-4 shrink-0 text-gold-400" />
         <span>Enable notifications to stay updated on posts, comments, and events.</span>
       </div>
       <div className="flex items-center gap-2 shrink-0">
         <button
           onClick={handleAllow}
-          className="bg-white text-indigo-700 font-semibold px-3 py-1 rounded-full text-xs hover:bg-indigo-50 transition"
+          className="bg-gold-500 text-charcoal font-semibold px-3 py-1 rounded-full text-xs hover:bg-gold-400 transition"
         >
           Enable
         </button>
@@ -74,9 +74,9 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
   }, [profile, loading]);
 
   return (
-    <div className="min-h-screen bg-[#f6f3ec]">
+    <div className="min-h-screen bg-cream">
       {/* Desktop Sidebar */}
-      <div className="hidden lg:fixed lg:top-14 lg:bottom-0 lg:flex lg:w-64 lg:flex-col border-r border-slate-100 shadow-sm z-40">
+      <div className="hidden lg:fixed lg:inset-y-0 lg:left-0 lg:flex lg:w-64 lg:flex-col z-40">
         <Sidebar />
       </div>
 
@@ -101,7 +101,7 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
         {/* Push notification prompt */}
         <NotificationBanner />
 
-        <main className="flex-1 px-4 py-4 lg:px-6 lg:py-6 max-w-5xl w-full mx-auto pb-24 lg:pb-6">
+        <main className="flex-1 min-w-0 px-4 py-5 lg:px-8 lg:py-8 max-w-6xl w-full mx-auto pb-24 lg:pb-10">
           {children}
         </main>
       </div>

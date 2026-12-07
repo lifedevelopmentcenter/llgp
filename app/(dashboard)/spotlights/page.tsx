@@ -404,7 +404,8 @@ export default function SpotlightsPage() {
       {/* Header */}
       <div className="flex items-start justify-between gap-3">
         <div>
-          <h1 className="text-xl font-bold text-slate-900">Featured Projects</h1>
+          <p className="eyebrow mb-1">Community</p>
+          <h1 className="page-title">Featured Projects</h1>
           <p className="text-sm text-slate-500 mt-0.5">
             Discover initiatives, podcasts, and videos from Leading Lights members
           </p>

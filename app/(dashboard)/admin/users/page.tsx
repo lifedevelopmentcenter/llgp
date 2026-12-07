@@ -134,7 +134,8 @@ function UsersContent() {
   return (
     <div className="space-y-5">
       <div>
-        <h1 className="text-xl font-bold text-slate-900">User Management</h1>
+        <p className="eyebrow mb-1">Admin</p>
+        <h1 className="page-title">User Management</h1>
         <p className="text-sm text-slate-500">{filtered.length} of {users.length} users</p>
       </div>
 

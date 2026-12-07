@@ -203,7 +203,8 @@ function NationsContent() {
     <div className="space-y-5">
       <div className="flex items-center justify-between gap-3 flex-wrap">
         <div>
-          <h1 className="text-xl font-bold text-slate-900">Nations & Cities</h1>
+          <p className="eyebrow mb-1">Admin</p>
+          <h1 className="page-title">Nations & Cities</h1>
           <p className="text-sm text-slate-500">{nations.length} nations · {cities.length} cities</p>
         </div>
         <div className="flex gap-2">

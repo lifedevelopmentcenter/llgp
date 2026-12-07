@@ -22,7 +22,7 @@ function MessagesIcon({ userId }: { userId: string }) {
     }, () => {});
   }, [userId]);
   return (
-    <Link href="/messages" className="relative p-2 rounded-xl hover:bg-slate-100 text-slate-500 transition-colors">
+    <Link href="/messages" className="relative p-2 rounded-xl hover:bg-slate-900/5 text-slate-600 transition-colors">
       <MessageSquare className="w-5 h-5" />
       {unread > 0 && (
         <span className="absolute top-1 right-1 w-4 h-4 bg-rose-500 text-white text-[9px] font-bold rounded-full flex items-center justify-center leading-none">
@@ -64,7 +64,7 @@ function AnnouncementsIcon({ profile }: { profile: UserProfile }) {
     <div className="relative" ref={ref}>
       <button
         onClick={() => setOpen(v => !v)}
-        className="p-2 rounded-xl hover:bg-slate-100 text-slate-500 transition-colors"
+        className="p-2 rounded-xl hover:bg-slate-900/5 text-slate-600 transition-colors"
       >
         <Megaphone className="w-5 h-5" />
       </button>
@@ -108,25 +108,25 @@ export function TopBar({ onMenuClick }: { onMenuClick: () => void }) {
   const { profile } = useAuth();
 
   return (
-    <header className="sticky top-0 z-30 bg-white/80 backdrop-blur-md border-b border-slate-100 flex items-center justify-between px-4 h-14">
+    <header className="sticky top-0 z-30 bg-cream/85 backdrop-blur-md border-b border-slate-200/70 flex items-center justify-between px-4 lg:px-8 h-16">
       {/* Left: hamburger (mobile only) + logo */}
       <div className="flex items-center gap-3">
-        <button onClick={onMenuClick} className="lg:hidden p-2 -ml-1 rounded-xl hover:bg-slate-100 text-slate-500 transition-colors">
+        <button onClick={onMenuClick} className="lg:hidden p-2 -ml-1 rounded-xl hover:bg-slate-900/5 text-slate-600 transition-colors">
           <Menu className="w-5 h-5" />
         </button>
-        <Logo variant="dark" size="sm" />
+        <Link href="/dashboard" className="lg:hidden"><Logo variant="dark" size="sm" /></Link>
       </div>
 
       {/* Right: icons */}
       <div className="flex items-center gap-1">
-        <Link href="/search" className="p-2 rounded-xl hover:bg-slate-100 text-slate-500 transition-colors">
+        <Link href="/search" aria-label="Search" className="hidden sm:inline-flex p-2 rounded-xl hover:bg-slate-900/5 text-slate-600 transition-colors">
           <Search className="w-5 h-5" />
         </Link>
-        {profile && <AnnouncementsIcon profile={profile} />}
+        {profile && <div className="hidden sm:block"><AnnouncementsIcon profile={profile} /></div>}
         {profile && <MessagesIcon userId={profile.id} />}
         <NotificationBell />
         {profile && (
-          <Link href={`/profile/${profile.id}`} className="ml-1">
+          <Link href={`/profile/${profile.id}`} className="ml-1 hidden sm:block">
             <Avatar name={profile.displayName ?? "?"} photoURL={profile.photoURL} size="sm" />
           </Link>
         )}

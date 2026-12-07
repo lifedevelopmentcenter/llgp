@@ -354,7 +354,7 @@ export default function OperationsPage() {
         <div className="relative flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
           <div>
             <p className="text-xs font-black uppercase tracking-[0.25em] text-indigo-200">Global Operations</p>
-            <h1 className="mt-2 max-w-2xl text-3xl font-black leading-tight">Coordinate the people, missions, meetings, money, travel, and procedures behind the movement.</h1>
+            <h1 className="mt-2 max-w-2xl text-2xl sm:text-3xl font-bold tracking-tight leading-tight">Coordinate the people, missions, meetings, money, travel, and procedures behind the movement.</h1>
             <p className="mt-3 max-w-2xl text-sm leading-6 text-slate-300">
               Use this workspace to administer the global team, national leader meetings, event playbooks, mission budgets, travel logistics, and field procedures.
             </p>

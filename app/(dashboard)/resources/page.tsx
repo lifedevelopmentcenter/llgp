@@ -90,7 +90,8 @@ export default function ResourcesPage() {
     <div className="space-y-5">
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-xl font-bold text-slate-900">Resource Library</h1>
+          <p className="eyebrow mb-1">Leading Lights University</p>
+          <h1 className="page-title">Resource Library</h1>
           <p className="text-sm text-slate-500">{filtered.length} resource{filtered.length !== 1 ? "s" : ""}</p>
         </div>
         {canUpload && (

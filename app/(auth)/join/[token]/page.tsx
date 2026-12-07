@@ -4,6 +4,7 @@ import { useParams, useRouter } from "next/navigation";
 import { doc, getDoc } from "firebase/firestore";
 import { Mail, UserPlus, LogIn, CheckCircle2, AlertTriangle } from "lucide-react";
 import { Logo } from "@/components/ui/Logo";
+import { AuthAside, AUTH_MAIN } from "@/components/layout/AuthAside";
 import { db } from "@/lib/firebase/config";
 import { COLLECTIONS } from "@/lib/firebase/firestore";
 import { PageLoader } from "@/components/ui/Spinner";
@@ -39,12 +40,13 @@ export default function JoinPage() {
   const loginUrl = `/login?token=${token}`;
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-indigo-50 via-white to-purple-50 flex items-center justify-center p-4">
+    <div className={AUTH_MAIN}>
+      <AuthAside faces={["/brand/faces/cyprus.jpg", "/brand/faces/norah-rwanda.jpg", "/brand/faces/seer-sierraleone.jpg", "/brand/faces/sierraleone.jpg", "/brand/faces/tajikistan.jpg", "/brand/faces/grace-usa.jpg"]} eyebrow="You’re invited" title={<>Welcome to<br />Leading Lights.</>} line="A global community learning to live on purpose." />
       <div className="w-full max-w-sm text-center space-y-6">
-        <Logo variant="dark" size="lg" className="mx-auto" />
+        <Logo variant="dark" size="lg" className="mx-auto lg:hidden" />
 
         {invalid ? (
-          <div className="bg-white rounded-2xl shadow-sm border border-slate-200 p-8 space-y-5">
+          <div className="card p-8 space-y-5">
             <div className="w-16 h-16 bg-red-100 rounded-full flex items-center justify-center mx-auto">
               <AlertTriangle className="w-8 h-8 text-red-500" />
             </div>
@@ -62,7 +64,7 @@ export default function JoinPage() {
             </button>
           </div>
         ) : (
-          <div className="bg-white rounded-2xl shadow-sm border border-slate-200 p-8 space-y-5">
+          <div className="card p-8 space-y-5">
             <div className="w-16 h-16 bg-indigo-100 rounded-full flex items-center justify-center mx-auto">
               <Mail className="w-8 h-8 text-indigo-500" />
             </div>

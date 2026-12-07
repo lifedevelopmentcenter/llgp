@@ -132,7 +132,8 @@ export default function AdminGroupsPage() {
   return (
     <div className="max-w-2xl mx-auto space-y-6">
       <div>
-        <h1 className="text-xl font-bold text-slate-900">Groups</h1>
+        <p className="eyebrow mb-1">Admin</p>
+        <h1 className="page-title">Groups</h1>
         <p className="text-sm text-slate-500">{groups.length} groups</p>
       </div>
 

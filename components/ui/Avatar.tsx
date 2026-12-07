@@ -17,16 +17,16 @@ const sizes = {
   xl: "w-16 h-16 text-xl",
 };
 
+// Warm, on-brand initials colours (burgundy, gold, charcoal, olive, clay, slate-teal)
 const bgColors = [
-  "bg-indigo-500",
-  "bg-purple-500",
-  "bg-pink-500",
-  "bg-rose-500",
-  "bg-orange-500",
-  "bg-amber-500",
-  "bg-teal-500",
-  "bg-cyan-500",
-  "bg-emerald-500",
+  "bg-[#8b2635]",
+  "bg-[#a6303f]",
+  "bg-[#5f1a24]",
+  "bg-[#b0872f]",
+  "bg-[#2a2a2d]",
+  "bg-[#6b6b3a]",
+  "bg-[#9a5a3c]",
+  "bg-[#3f5f5b]",
 ];
 
 function getColor(name: string): string {

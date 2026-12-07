@@ -218,7 +218,8 @@ export default function EventsPage() {
       {/* Header */}
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-xl font-black text-slate-900">Events</h1>
+          <p className="eyebrow mb-1">Gather</p>
+          <h1 className="page-title">Events</h1>
           <p className="text-sm text-slate-400 mt-0.5">{upcoming.length} upcoming event{upcoming.length !== 1 ? "s" : ""}</p>
         </div>
         {isLeader && (

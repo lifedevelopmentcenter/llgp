@@ -193,8 +193,9 @@ export default function PrayerWallPage() {
 
       {/* Header */}
       <div>
-        <h1 className="text-xl font-black text-slate-900 flex items-center gap-2">
-          🙏 Prayer Wall
+        <p className="eyebrow mb-1">Community</p>
+        <h1 className="page-title flex items-center gap-2">
+          Prayer Wall
         </h1>
         <p className="text-sm text-slate-400 mt-0.5">Lift one another up in prayer</p>
       </div>

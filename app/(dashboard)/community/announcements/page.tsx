@@ -116,7 +116,8 @@ export default function AnnouncementsPage() {
     <div className="space-y-5 max-w-2xl mx-auto">
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-xl font-bold text-slate-900">Announcements</h1>
+          <p className="eyebrow mb-1">Community</p>
+          <h1 className="page-title">Announcements</h1>
           <p className="text-sm text-slate-500">Updates from your leadership</p>
         </div>
         {canPost && (

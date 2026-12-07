@@ -108,7 +108,8 @@ function InviteContent() {
   return (
     <div className="space-y-6 max-w-lg">
       <div>
-        <h1 className="text-xl font-bold text-slate-900">Invite a Friend</h1>
+        <p className="eyebrow mb-1">Community</p>
+        <h1 className="page-title">Invite a Friend</h1>
         <p className="text-sm text-slate-500 mt-1">
           Invite others to join the Leading Lights Network. An admin will approve their account before they gain access.
         </p>

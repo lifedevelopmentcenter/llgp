@@ -49,7 +49,7 @@ export default function MessagesPage() {
       {/* Header */}
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-xl font-black text-slate-900">Messages</h1>
+          <h1 className="page-title">Messages</h1>
           <p className="text-sm text-slate-400 mt-0.5">Direct conversations</p>
         </div>
         <button

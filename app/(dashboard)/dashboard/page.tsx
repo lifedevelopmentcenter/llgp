@@ -18,7 +18,8 @@ import { Modal } from "@/components/ui/Modal";
 import { Textarea, Select } from "@/components/ui/Input";
 import { timeAgo } from "@/lib/utils";
 import type { Comment, Post, Announcement, UserProfile, Story, LiveEvent, Spotlight } from "@/lib/types";
-import { Radio, Plus, Globe, MessageSquare, Check, ChevronRight, X, Image, Link2, ChevronLeft, ExternalLink, Rocket, MoreHorizontal, Trash2 } from "lucide-react";
+import { Radio, Plus, Globe, MessageSquare, Check, ChevronRight, X, Image, Link2, ChevronLeft, ExternalLink, Rocket, MoreHorizontal, Trash2, Image as ImageIcon, HandHeart, Sparkles, Lightbulb, CalendarDays, Film, Users, Globe2 } from "lucide-react";
+import { WelcomeBand, JourneyCard } from "@/components/dashboard/WelcomeBand";
 import toast from "react-hot-toast";
 
 // ── Helpers ────────────────────────────────────────────────
@@ -55,14 +56,14 @@ function renderHashtags(text: string): React.ReactNode {
 function LiveEventsCarousel({ events }: { events: LiveEvent[] }) {
   if (events.length === 0) {
     return (
-      <div className="rounded-2xl bg-gradient-to-r from-slate-800 to-slate-900 p-4 flex items-center gap-4 shadow-lg">
-        <div className="w-12 h-12 rounded-2xl bg-white/10 flex items-center justify-center flex-shrink-0">
-          <Radio className="w-6 h-6 text-slate-400" />
+      <div className="rounded-2xl bg-white border border-slate-200/80 p-4 flex items-center gap-4">
+        <div className="w-11 h-11 rounded-xl bg-slate-100 flex items-center justify-center flex-shrink-0">
+          <Radio className="w-5 h-5 text-slate-400" />
         </div>
         <div className="flex-1 min-w-0">
-          <span className="text-[10px] font-black uppercase tracking-widest text-slate-500">Watch this space</span>
-          <p className="font-bold text-white text-sm mt-0.5">No live events right now</p>
-          <p className="text-xs text-slate-400 mt-0.5">This banner updates automatically when a live event starts</p>
+          <span className="eyebrow">Live</span>
+          <p className="font-bold text-slate-900 text-sm mt-0.5">No live events right now</p>
+          <p className="text-xs text-slate-500 mt-0.5">This updates on its own when a live event starts.</p>
         </div>
       </div>
     );
@@ -74,7 +75,7 @@ function LiveEventsCarousel({ events }: { events: LiveEvent[] }) {
           <Link key={event.id} href={`/live/${event.id}`}
             className="flex-shrink-0 w-full"
             style={{ scrollSnapAlign: "start" }}>
-            <div className="relative overflow-hidden bg-gradient-to-r from-rose-600 via-pink-600 to-fuchsia-600 rounded-2xl p-5 text-white flex items-center gap-4 shadow-xl hover:shadow-2xl hover:-translate-y-0.5 transition-all duration-200">
+            <div className="relative overflow-hidden bg-gradient-to-r from-[#5f1a24] via-[#8b2635] to-[#a6303f] rounded-2xl p-5 text-white flex items-center gap-4 shadow-xl hover:shadow-2xl hover:-translate-y-0.5 transition-all duration-200">
               {/* Decorative blobs */}
               <div className="absolute -top-8 -right-8 w-32 h-32 bg-white/10 rounded-full blur-2xl pointer-events-none" />
               <div className="absolute -bottom-6 -left-6 w-24 h-24 bg-white/10 rounded-full blur-xl pointer-events-none" />
@@ -104,12 +105,12 @@ function LiveEventsCarousel({ events }: { events: LiveEvent[] }) {
 // ── Featured Initiatives Carousel ─────────────────────────
 
 const GRADIENT_FALLBACKS = [
-  "from-indigo-600 to-violet-700",
-  "from-rose-500 to-pink-700",
-  "from-amber-500 to-orange-600",
-  "from-emerald-500 to-teal-700",
-  "from-sky-500 to-blue-700",
-  "from-fuchsia-500 to-purple-700",
+  "from-[#5f1a24] to-[#8b2635]",
+  "from-[#1f1f21] to-[#3a3a3e]",
+  "from-[#96721f] to-[#c9a24b]",
+  "from-[#2b0c11] to-[#741f2c]",
+  "from-[#2a2a2d] to-[#5f1a24]",
+  "from-[#3f5f5b] to-[#1f1f21]",
 ];
 
 function FeaturedCarousel({ spotlights, onSubmit, currentUserId, isAdmin, onEdit }: {
@@ -757,6 +758,8 @@ export default function DashboardPage() {
         {/* ── Center column ── */}
         <div className="flex-1 min-w-0 space-y-4">
 
+          <WelcomeBand firstName={firstName} />
+
           {/* 1. Stories strip */}
           <StoriesStrip stories={stories} onAdd={() => setCreateStoryOpen(true)} onView={setViewingStory} />
 
@@ -767,25 +770,25 @@ export default function DashboardPage() {
           <LiveEventsCarousel events={liveEvents} />
 
           {/* 4. Post composer */}
-          <div className="bg-white rounded-2xl border border-slate-100 shadow-sm p-4">
+          <div className="card p-4">
             <div className="flex items-center gap-3 mb-3">
               <Avatar name={profile.displayName} photoURL={profile.photoURL} size="sm" className="flex-shrink-0" />
               <button onClick={() => setComposeOpen(true)}
-                className="flex-1 text-left px-4 py-2.5 bg-slate-100 hover:bg-slate-200 rounded-full text-sm text-slate-400 transition-colors">
+                className="flex-1 text-left px-4 py-2.5 bg-cream hover:bg-slate-100 border border-slate-200/70 rounded-full text-sm text-slate-500 transition-colors">
                 What&apos;s on your mind, {firstName}?
               </button>
             </div>
             <div className="flex border-t border-slate-100 pt-3 gap-1">
               {[
-                { label: "Photo",     icon: "🖼️", type: "update" as const },
-                { label: "Prayer",    icon: "🙏", type: "prayer_request" as const },
-                { label: "Testimony", icon: "✦",  type: "testimony" as const },
-                { label: "Insight",   icon: "💡", type: "insight" as const },
+                { label: "Photo",     icon: <ImageIcon className="w-4 h-4" />, type: "update" as const },
+                { label: "Prayer",    icon: <HandHeart className="w-4 h-4" />, type: "prayer_request" as const },
+                { label: "Testimony", icon: <Sparkles className="w-4 h-4" />, type: "testimony" as const },
+                { label: "Insight",   icon: <Lightbulb className="w-4 h-4" />, type: "insight" as const },
               ].map(item => (
                 <button key={item.type}
                   onClick={() => { setComposeType(item.type); setComposeOpen(true); }}
                   className="flex-1 flex items-center justify-center gap-1.5 py-1.5 rounded-xl text-xs font-semibold text-slate-500 hover:bg-slate-100 transition-colors">
-                  <span>{item.icon}</span>
+                  <span className="text-gold-600">{item.icon}</span>
                   <span className="hidden sm:inline">{item.label}</span>
                 </button>
               ))}
@@ -812,7 +815,7 @@ export default function DashboardPage() {
             {(["global", "following"] as const).map(tab => (
               <button key={tab} onClick={() => setFeedTab(tab)}
                 className={`px-4 py-1.5 rounded-full text-sm font-semibold transition-colors ${
-                  feedTab === tab ? "bg-indigo-600 text-white shadow-sm" : "bg-slate-100 text-slate-600 hover:bg-slate-200"
+                  feedTab === tab ? "bg-charcoal text-white" : "bg-white border border-slate-200 text-slate-600 hover:bg-slate-50"
                 }`}>
                 {tab === "global" ? "For You" : "Following"}
               </button>
@@ -881,17 +884,17 @@ export default function DashboardPage() {
         </div>
 
         {/* ── Right panel (desktop only) ── */}
-        <div className="hidden lg:block w-72 flex-shrink-0 space-y-4 sticky top-20">
+        <div className="hidden lg:block w-72 flex-shrink-0 space-y-4 sticky top-24">
           {/* Announcements */}
           {announcements.length > 0 && (
-            <div className="bg-white rounded-2xl border border-slate-100 shadow-sm p-4">
+            <div className="card p-4">
               <div className="flex items-center justify-between mb-3">
-                <p className="text-xs font-bold uppercase tracking-widest text-slate-400">Announcements</p>
+                <p className="eyebrow">Announcements</p>
                 <Link href="/community/announcements" className="text-xs text-indigo-600 font-semibold">All →</Link>
               </div>
               <div className="space-y-3">
                 {announcements.map(ann => (
-                  <div key={ann.id} className="border-l-2 border-indigo-300 pl-3">
+                  <div key={ann.id} className="border-l-2 border-gold-500 pl-3">
                     <p className="text-sm font-semibold text-slate-900 line-clamp-1">{ann.title}</p>
                     <p className="text-xs text-slate-400 mt-0.5 line-clamp-2">{ann.body}</p>
                   </div>
@@ -901,19 +904,21 @@ export default function DashboardPage() {
           )}
 
           {/* Quick links */}
-          <div className="bg-white rounded-2xl border border-slate-100 shadow-sm p-4">
-            <p className="text-xs font-bold uppercase tracking-widest text-slate-400 mb-3">Quick Links</p>
-            <div className="space-y-1">
+          <JourneyCard />
+
+          <div className="card p-4">
+            <p className="eyebrow mb-3">Quick links</p>
+            <div className="space-y-0.5">
               {[
-                { label: "Prayer Wall", href: "/prayer", emoji: "🙏" },
-                { label: "Events",      href: "/events", emoji: "📅" },
-                { label: "Stories",     href: "/stories", emoji: "📸" },
-                { label: "Groups",      href: "/community/groups", emoji: "👥" },
-                { label: "Training",    href: "/training", emoji: "📚" },
+                { label: "Prayer Wall", href: "/prayer", icon: <HandHeart className="w-4 h-4" /> },
+                { label: "Events",      href: "/events", icon: <CalendarDays className="w-4 h-4" /> },
+                { label: "Stories",     href: "/stories", icon: <Film className="w-4 h-4" /> },
+                { label: "Groups",      href: "/community/groups", icon: <Users className="w-4 h-4" /> },
+                { label: "Member Directory", href: "/community/directory", icon: <Globe2 className="w-4 h-4" /> },
               ].map(link => (
                 <Link key={link.href} href={link.href}
-                  className="flex items-center gap-2.5 px-2 py-2 rounded-xl hover:bg-slate-50 transition-colors text-sm text-slate-700 font-medium">
-                  <span className="text-base">{link.emoji}</span>
+                  className="flex items-center gap-3 px-2 py-2 rounded-xl hover:bg-cream transition-colors text-sm text-slate-700 font-medium">
+                  <span className="w-8 h-8 rounded-lg bg-cream text-[#8b2635] flex items-center justify-center">{link.icon}</span>
                   {link.label}
                   <ChevronRight className="w-3.5 h-3.5 text-slate-400 ml-auto" />
                 </Link>

@@ -145,7 +145,8 @@ function InvitesContent() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-xl font-bold text-slate-900">Invitations</h1>
+        <p className="eyebrow mb-1">Admin</p>
+        <h1 className="page-title">Invitations</h1>
         <p className="text-sm text-slate-500">
           Admin invites auto-activate accounts — no approval needed. {pending.length} pending · {accepted.length} accepted.
         </p>

@@ -59,6 +59,26 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   };
 
   useEffect(() => {
+    // Local design preview only (never in production builds): fake a signed-in member so
+    // the signed-in pages can be reviewed without an account. NEXT_PUBLIC_DESIGN_PREVIEW=member|admin
+    const preview = process.env.NODE_ENV === "development" ? process.env.NEXT_PUBLIC_DESIGN_PREVIEW : undefined;
+    if (preview) {
+      setUser({ uid: "preview", email: "preview@example.com", displayName: "Grace Mensah" } as unknown as User);
+      setProfile({
+        id: "preview",
+        email: "preview@example.com",
+        displayName: "Grace Mensah",
+        firstName: "Grace",
+        role: (preview === "admin" ? "global_admin" : "participant") as UserRole,
+        isActive: true,
+        hasOnboarded: true,
+        nationName: "Ghana",
+        cityName: "Accra",
+        bio: "Teacher and youth mentor, building leaders in my city.",
+      } as unknown as UserProfile);
+      setLoading(false);
+      return;
+    }
     const unsub = onAuthStateChanged(auth, async (firebaseUser) => {
       setUser(firebaseUser);
       if (firebaseUser) {

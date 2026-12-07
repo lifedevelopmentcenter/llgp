@@ -6,6 +6,7 @@ import { useAuth } from "@/lib/hooks/useAuth";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { Logo } from "@/components/ui/Logo";
+import { AuthAside, AUTH_MAIN } from "@/components/layout/AuthAside";
 import toast from "react-hot-toast";
 
 export default function LoginPage() {
@@ -31,45 +32,25 @@ export default function LoginPage() {
   };
 
   return (
-    <div className="min-h-screen flex">
-      {/* Left panel — branding */}
-      <div className="hidden lg:flex lg:w-1/2 bg-gradient-to-br from-indigo-700 via-indigo-800 to-indigo-950 flex-col justify-between p-12 text-white relative overflow-hidden">
-        <div className="absolute inset-0 opacity-10" style={{ backgroundImage: "radial-gradient(circle at 30% 40%, white 1.5px, transparent 1.5px), radial-gradient(circle at 70% 80%, white 1px, transparent 1px)", backgroundSize: "40px 40px" }} />
-        <div className="relative">
-          <div className="mb-16">
-            <Logo variant="dark" size="md" />
-          </div>
-          <h1 className="text-4xl font-black leading-tight mb-4">
-            Discover your purpose.<br />Grow as a leader.
-          </h1>
-          <p className="text-indigo-200 text-lg leading-relaxed max-w-sm">
-            Join a global community learning to live on purpose and change their world.
-          </p>
-        </div>
-        <div className="relative space-y-4">
-          {["Discover your God-given purpose", "Grow your leadership", "Connect with leaders worldwide", "See your growth and impact"].map(item => (
-            <div key={item} className="flex items-center gap-3 text-sm text-indigo-100">
-              <div className="w-5 h-5 rounded-full bg-[#c9a24b] flex items-center justify-center flex-shrink-0">
-                <span className="text-[#231c0a] text-xs font-bold">✓</span>
-              </div>
-              {item}
-            </div>
-          ))}
-        </div>
-      </div>
-
+    <div className={AUTH_MAIN}>
+      <AuthAside
+        photo="/brand/team-life.jpg"
+        eyebrow="Leading Lights Global Network"
+        title={<>Discover. Develop.<br />Deploy.</>}
+        line="You were created on purpose, for a purpose."
+      />
       {/* Right panel — form */}
-      <div className="flex-1 flex flex-col items-center justify-center p-6 bg-[#f6f3ec]">
+      <div className="w-full flex flex-col items-center">
         <div className="w-full max-w-sm">
           {/* Mobile logo */}
           <div className="mb-8 lg:hidden">
             <Logo variant="dark" size="md" />
           </div>
 
-          <h2 className="text-2xl font-black text-slate-900 mb-1">Sign in</h2>
-          <p className="text-sm text-slate-500 mb-8">Welcome to Leading Lights Global Network</p>
+          <h2 className="text-3xl font-bold tracking-tight text-slate-900 mb-1">Welcome back</h2>
+          <p className="text-sm text-slate-500 mb-8">Sign in to the Leading Lights community.</p>
 
-          <div className="bg-white rounded-2xl shadow-sm border border-slate-100 p-6">
+          <div className="card p-6">
             <form onSubmit={handleSubmit} className="space-y-4">
               <Input label="Email address" type="email" placeholder="you@example.com" value={email} onChange={e => setEmail(e.target.value)} required autoComplete="email" />
               <div>

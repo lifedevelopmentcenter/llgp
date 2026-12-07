@@ -9,6 +9,7 @@ import { COLLECTIONS } from "@/lib/firebase/firestore";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { Logo } from "@/components/ui/Logo";
+import { AuthAside, AUTH_MAIN } from "@/components/layout/AuthAside";
 import toast from "react-hot-toast";
 
 export default function RegisterPage() {
@@ -82,16 +83,18 @@ function RegisterForm() {
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-indigo-50 via-white to-purple-50 flex items-center justify-center p-4">
+    <div className={AUTH_MAIN}>
+      <AuthAside faces={["/brand/faces/annette-sierraleone.jpg", "/brand/faces/erica-cameroon.jpg", "/brand/faces/karim-tajikistan.jpg", "/brand/faces/sudan.jpg", "/brand/faces/alpha-cyprus.jpg", "/brand/faces/esther-sierraleone.jpg"]} eyebrow="Join the network" title={<>Your calling<br />is global.</>} line="Leaders in more than 25 nations, growing together." />
       <div className="w-full max-w-sm">
-        <div className="flex flex-col items-center mb-8">
-          <Logo variant="dark" size="lg" className="mb-2" />
-          <p className="text-sm text-slate-500 mt-1">
-            {inviteToken ? "You've been invited to join the community" : "Join the Leading Lights community"}
+        <div className="mb-8">
+          <Logo variant="dark" size="md" className="mb-8 lg:hidden" />
+          <h2 className="text-3xl font-bold tracking-tight text-slate-900 mb-1">Create your account</h2>
+          <p className="text-sm text-slate-500">
+            {inviteToken ? "You've been invited to join the community." : "Join the Leading Lights community."}
           </p>
         </div>
 
-        <div className="bg-white rounded-2xl shadow-sm border border-slate-200 p-6">
+        <div className="card p-6">
           <form onSubmit={handleSubmit} className="space-y-4">
             <Input label="Full name" placeholder="Your full name" value={form.name} onChange={set("name")} required />
             <Input

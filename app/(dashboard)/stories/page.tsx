@@ -58,7 +58,8 @@ export default function StoriesPage() {
     <div className="max-w-4xl mx-auto px-4 py-6 space-y-6">
       {/* Header */}
       <div>
-        <h1 className="text-2xl font-bold text-slate-900">Stories</h1>
+        <p className="eyebrow mb-1">Community</p>
+        <h1 className="page-title">Stories</h1>
         <p className="text-sm text-slate-500 mt-0.5">24-hour photo updates from your community</p>
       </div>
 

@@ -9,7 +9,7 @@ interface CardProps {
 
 export function Card({ children, className, padding = true }: CardProps) {
   return (
-    <div className={cn("bg-white rounded-xl border border-slate-200 shadow-sm", padding && "p-5", className)}>
+    <div className={cn("bg-white rounded-2xl border border-slate-200/80 shadow-[0_1px_2px_rgba(22,22,23,0.04)]", padding && "p-5", className)}>
       {children}
     </div>
   );
@@ -25,7 +25,7 @@ export function CardHeader({ children, className }: { children: React.ReactNode;
 
 export function CardTitle({ children, className }: { children: React.ReactNode; className?: string }) {
   return (
-    <h3 className={cn("text-base font-semibold text-slate-900", className)}>
+    <h3 className={cn("text-base font-bold tracking-tight text-slate-900", className)}>
       {children}
     </h3>
   );

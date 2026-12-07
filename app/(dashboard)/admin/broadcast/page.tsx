@@ -59,7 +59,8 @@ export default function BroadcastPage() {
   return (
     <div className="max-w-lg mx-auto space-y-5">
       <div>
-        <h1 className="text-xl font-black text-slate-900">Send Announcement</h1>
+        <p className="eyebrow mb-1">Admin</p>
+        <h1 className="page-title">Send Announcement</h1>
         <p className="text-sm text-slate-500 mt-0.5">A push notification to every member who has turned notifications on</p>
       </div>
       <div className="bg-amber-50 border border-amber-200 rounded-xl px-4 py-3 text-sm text-amber-800 font-medium">
