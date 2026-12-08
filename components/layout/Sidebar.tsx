@@ -102,8 +102,9 @@ const navItems: NavItem[] = [
     roles: ALL_MEMBER_ROLES,
     section: "learn",
     children: [
-      { label: "Venture 100", href: "/training", roles: ALL_MEMBER_ROLES },
-      { label: "Community Courses", href: "/training/community", roles: ALL_MEMBER_ROLES },
+      { label: "All courses", href: "https://theleadinglights.org/university/courses", roles: ALL_MEMBER_ROLES },
+      { label: "My courses", href: "https://theleadinglights.org/university/my", roles: ALL_MEMBER_ROLES },
+      { label: "Teach a course", href: "https://theleadinglights.org/university/teach", roles: ALL_MEMBER_ROLES },
       { label: "Leadership Incubator", href: "/incubator", roles: ALL_MEMBER_ROLES },
       { label: "Resources", href: "/resources", roles: ALL_MEMBER_ROLES },
     ],
@@ -231,6 +232,20 @@ function NavLink({ item, onClose }: { item: NavItem; onClose?: () => void }) {
           <div className="ml-[21px] mt-0.5 mb-1 space-y-0.5 border-l border-white/10 pl-3">
             {item.children.map((child) => {
               const active = pathname === child.href;
+              if (child.href.startsWith("http")) {
+                return (
+                  <a
+                    key={child.href}
+                    href={child.href}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    onClick={onClose}
+                    className="block py-1.5 px-2 rounded-lg text-sm text-white/50 hover:text-white transition-colors duration-150"
+                  >
+                    {child.label}
+                  </a>
+                );
+              }
               return (
                 <Link
                   key={child.href}

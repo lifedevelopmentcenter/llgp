@@ -11,6 +11,13 @@ const nextConfig: NextConfig = {
   },
   // Serve Firebase's auth handler from our own domain so Google sign-in works in
   // storage-partitioned browsers (iOS Safari). See lib/firebase/config.ts.
+  // Courses now live at Leading Lights University.
+  async redirects() {
+    return [
+      { source: "/training", destination: "https://theleadinglights.org/university/courses", permanent: false },
+      { source: "/training/:path*", destination: "https://theleadinglights.org/university/courses", permanent: false },
+    ];
+  },
   async rewrites() {
     return [
       { source: "/__/auth/:path*", destination: `${firebaseAuthHost}/__/auth/:path*` },

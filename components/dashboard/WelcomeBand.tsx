@@ -1,5 +1,4 @@
 import Image from "next/image";
-import Link from "next/link";
 import { ArrowRight, BookOpen, Compass } from "lucide-react";
 
 function greeting() {
@@ -29,12 +28,14 @@ export function WelcomeBand({ firstName }: { firstName: string }) {
           You were created on purpose, for a purpose.
         </p>
         <div className="mt-5 flex flex-wrap gap-2.5">
-          <Link
-            href="/training"
+          <a
+            href="https://theleadinglights.org/university/my"
+            target="_blank"
+            rel="noopener noreferrer"
             className="inline-flex items-center gap-2 rounded-full bg-[#8b2635] hover:bg-[#a6303f] px-4 py-2 text-sm font-semibold transition-colors"
           >
             <BookOpen className="w-4 h-4" /> Continue learning
-          </Link>
+          </a>
           <a
             href="https://lamp.thelifedevelopmentcenter.org"
             target="_blank"
@@ -78,9 +79,9 @@ export function JourneyCard() {
           </li>
         ))}
       </ol>
-      <Link href="/training" className="mt-1 inline-flex items-center gap-1.5 text-sm font-semibold text-[#8b2635] hover:text-[#a6303f]">
+      <a href="https://theleadinglights.org/university" target="_blank" rel="noopener noreferrer" className="mt-1 inline-flex items-center gap-1.5 text-sm font-semibold text-[#8b2635] hover:text-[#a6303f]">
         Open the University <ArrowRight className="w-3.5 h-3.5" />
-      </Link>
+      </a>
     </div>
   );
 }
