@@ -539,6 +539,22 @@ service cloud.firestore {
     }
 
     // Live class: the teacher's current lesson; enrolled learners follow it (Theo-style).
+    // Class chat: enrolled learners and the course's teachers talk; own messages only; teachers can remove any.
+    match /uniChat/{courseId}/messages/{mid} {
+      function inClass() {
+        return uniEnrolled(courseId) || isGlobalAdmin() || (isAuth() && uniCourse(courseId).authorId == uid());
+      }
+      function isTeacher() {
+        return isGlobalAdmin() || (isAuth() && uniCourse(courseId).authorId == uid());
+      }
+      allow read: if inClass();
+      allow create: if inClass() && request.resource.data.uid == uid()
+        && request.resource.data.text is string && request.resource.data.text.size() > 0 && request.resource.data.text.size() <= 2000
+        && request.resource.data.keys().hasOnly(['uid', 'name', 'photo', 'text', 'at', 'teacher'])
+        && (request.resource.data.teacher == false || isTeacher());
+      allow delete: if isTeacher() || (isAuth() && resource.data.uid == uid());
+    }
+
     match /uniLive/{courseId} {
       allow read: if uniEnrolled(courseId) || isGlobalAdmin()
         || (isAuth() && uniCourse(courseId).authorId == uid());
