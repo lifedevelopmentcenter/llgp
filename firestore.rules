@@ -566,7 +566,17 @@ service cloud.firestore {
     match /uniLive/{courseId} {
       allow read: if uniEnrolled(courseId) || isGlobalAdmin()
         || (isAuth() && uniCourse(courseId).authorId == uid());
-      allow write: if isGlobalAdmin() || (isAuth() && uniCourse(courseId).authorId == uid());
+      function liveTeacher() {
+        return isGlobalAdmin() || (isAuth() && uniCourse(courseId).authorId == uid());
+      }
+      allow create, delete: if liveTeacher();
+      // Moving the class (lesson or slide) must carry a fresh stamp. Pages from before that stamp existed
+      // can no longer move the class, so two old tabs can't fight over it.
+      allow update: if liveTeacher()
+        && (!('lessonId' in request.resource.data.diff(resource.data).affectedKeys())
+            || request.resource.data.movedAt == request.time)
+        && (!('slide' in request.resource.data.diff(resource.data).affectedKeys())
+            || request.resource.data.slideAt == request.time);
 
       // Live quiz answers: everyone in the class can see how others answered; one answer each.
       match /answers/{aid} {
