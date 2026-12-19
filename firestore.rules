@@ -598,6 +598,9 @@ service cloud.firestore {
         && aid == request.resource.data.courseId + '_' + request.resource.data.sessionId + '_' + uid();
     }
 
+    // Ratings: anyone can read; written only by the server (/api/review checks enrolment).
+    match /uniReviews/{rid} { allow read: if true; }
+
     match /uniWaitlist/{id} {
       allow create, update: if isAuth() && request.resource.data.userId == uid()
         && id == request.resource.data.courseId + '_' + uid();
