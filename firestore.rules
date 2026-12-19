@@ -506,15 +506,17 @@ service cloud.firestore {
         && resource.data.status != 'pending'
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
              'title', 'subtitle', 'description', 'category', 'authorBio', 'outcomes',
-             'priceCents', 'outline', 'lessonCount', 'status', 'updatedAt'])
+             'priceCents', 'outline', 'lessonCount', 'status', 'updatedAt', 'openLessons', 'pacing'])
         && (request.resource.data.status == resource.data.status
             || request.resource.data.status in ['draft', 'pending']));
       allow delete: if isGlobalAdmin()
         || (isAuth() && resource.data.authorId == uid() && resource.data.status != 'published');
 
       match /lessons/{lessonId} {
+        // Live-paced courses (pacing == 'live'): learners see only lessons the teacher has opened.
         allow read: if resource.data.preview == true
-          || uniEnrolled(courseId)
+          || (uniEnrolled(courseId) && (uniCourse(courseId).get('pacing', 'self') != 'live'
+              || lessonId in uniCourse(courseId).get('openLessons', [])))
           || (isAuth() && (uniCourse(courseId).authorId == uid() || isGlobalAdmin()));
         allow write: if isAuth() && (uniCourse(courseId).authorId == uid() || isGlobalAdmin());
       }
