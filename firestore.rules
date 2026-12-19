@@ -583,7 +583,8 @@ service cloud.firestore {
       allow read: if isAuth() && (resource.data.uid == uid() || isGlobalAdmin()
         || uniCourse(resource.data.courseId).authorId == uid());
       allow create, update: if isAuth() && request.resource.data.uid == uid()
-        && uniEnrolled(request.resource.data.courseId)
+        && (uniEnrolled(request.resource.data.courseId) || isGlobalAdmin()
+            || uniCourse(request.resource.data.courseId).authorId == uid())
         && aid == request.resource.data.courseId + '_' + request.resource.data.sessionId + '_' + uid();
     }
 
