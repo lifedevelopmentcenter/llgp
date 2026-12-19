@@ -539,6 +539,14 @@ service cloud.firestore {
     }
 
     // Live class: the teacher's current lesson; enrolled learners follow it (Theo-style).
+    // Private lesson notes: only the learner reads or writes their own.
+    match /uniNotes/{nid} {
+      allow read, delete: if isAuth() && resource.data.uid == uid();
+      allow create, update: if isAuth() && request.resource.data.uid == uid()
+        && nid == request.resource.data.courseId + '_' + request.resource.data.lessonId + '_' + uid()
+        && request.resource.data.text is string && request.resource.data.text.size() <= 50000;
+    }
+
     // Class chat: enrolled learners and the course's teachers talk; own messages only; teachers can remove any.
     match /uniChat/{courseId}/messages/{mid} {
       function inClass() {
