@@ -554,6 +554,15 @@ service cloud.firestore {
       }
     }
 
+    // Live-class attendance: learners record their own presence (heartbeat); teachers read.
+    match /uniAttendance/{aid} {
+      allow read: if isAuth() && (resource.data.uid == uid() || isGlobalAdmin()
+        || uniCourse(resource.data.courseId).authorId == uid());
+      allow create, update: if isAuth() && request.resource.data.uid == uid()
+        && uniEnrolled(request.resource.data.courseId)
+        && aid == request.resource.data.courseId + '_' + request.resource.data.sessionId + '_' + uid();
+    }
+
     match /uniWaitlist/{id} {
       allow create, update: if isAuth() && request.resource.data.userId == uid()
         && id == request.resource.data.courseId + '_' + uid();
