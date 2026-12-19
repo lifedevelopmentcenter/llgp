@@ -491,11 +491,15 @@ service cloud.firestore {
     function isApprovedMember() {
       return isAuth() && userDoc().isActive == true;
     }
+    // Teachers apply (uniTeachers/{uid}, status pending); only a global admin approves.
+    function isApprovedTeacher() {
+      return isAuth() && get(/databases/$(database)/documents/uniTeachers/$(uid())).data.get('status', '') == 'approved';
+    }
 
     match /uniCourses/{courseId} {
       allow read: if resource.data.status in ['published', 'coming_soon']
         || (isAuth() && (resource.data.authorId == uid() || isGlobalAdmin()));
-      allow create: if isGlobalAdmin() || (isApprovedMember()
+      allow create: if isGlobalAdmin() || (exists(/databases/$(database)/documents/uniTeachers/$(uid())) && isApprovedTeacher()
         && request.resource.data.authorId == uid()
         && request.resource.data.official == false
         && request.resource.data.level == 'community'
@@ -596,6 +600,20 @@ service cloud.firestore {
         && (uniEnrolled(request.resource.data.courseId) || isGlobalAdmin()
             || uniCourse(request.resource.data.courseId).authorId == uid())
         && aid == request.resource.data.courseId + '_' + request.resource.data.sessionId + '_' + uid();
+    }
+
+    match /uniTeachers/{tid} {
+      allow read: if isGlobalAdmin() || (isAuth() && tid == uid());
+      // Apply, or apply again after a decline. Status can only be set to approved/declined by an admin.
+      allow create, update: if isGlobalAdmin() || (isAuth() && tid == uid()
+        && request.resource.data.uid == uid()
+        && request.resource.data.status == 'pending'
+        && request.resource.data.get('note', '') == ''
+        && (resource == null || resource.data.status != 'approved')
+        && request.resource.data.keys().hasOnly(['uid', 'email', 'photo', 'name', 'headline', 'country', 'bio', 'topics', 'idea', 'sample', 'status', 'note', 'createdAt'])
+        && request.resource.data.bio is string && request.resource.data.bio.size() <= 3000
+        && request.resource.data.idea is string && request.resource.data.idea.size() <= 2000);
+      allow delete: if isGlobalAdmin();
     }
 
     // Ratings: anyone can read; written only by the server (/api/review checks enrolment).
