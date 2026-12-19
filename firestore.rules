@@ -536,6 +536,13 @@ service cloud.firestore {
         && request.resource.data.userId == uid();
     }
 
+    // Live class: the teacher's current lesson; enrolled learners follow it (Theo-style).
+    match /uniLive/{courseId} {
+      allow read: if uniEnrolled(courseId) || isGlobalAdmin()
+        || (isAuth() && uniCourse(courseId).authorId == uid());
+      allow write: if isGlobalAdmin() || (isAuth() && uniCourse(courseId).authorId == uid());
+    }
+
     match /uniWaitlist/{id} {
       allow create, update: if isAuth() && request.resource.data.userId == uid()
         && id == request.resource.data.courseId + '_' + uid();
