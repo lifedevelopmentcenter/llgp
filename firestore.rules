@@ -541,6 +541,15 @@ service cloud.firestore {
       allow read: if uniEnrolled(courseId) || isGlobalAdmin()
         || (isAuth() && uniCourse(courseId).authorId == uid());
       allow write: if isGlobalAdmin() || (isAuth() && uniCourse(courseId).authorId == uid());
+
+      // Live quiz answers: everyone in the class can see how others answered; one answer each.
+      match /answers/{aid} {
+        allow read: if uniEnrolled(courseId) || isGlobalAdmin()
+          || (isAuth() && uniCourse(courseId).authorId == uid());
+        allow create: if (uniEnrolled(courseId) || isGlobalAdmin()) && request.resource.data.uid == uid()
+          && aid == request.resource.data.qid + '__' + uid();
+        allow delete: if isGlobalAdmin() || (isAuth() && uniCourse(courseId).authorId == uid());
+      }
     }
 
     match /uniWaitlist/{id} {
