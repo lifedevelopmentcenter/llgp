@@ -1,6 +1,7 @@
 "use client";
 export const dynamic = "force-dynamic";
 import React, { useEffect, useState, useRef } from "react";
+import { ProfileLearning } from "@/components/university/ProfileLearning";
 import { useParams, useRouter } from "next/navigation";
 import {
   doc, getDoc, updateDoc, serverTimestamp,
@@ -90,7 +91,7 @@ const TABS: { id: TabId; label: string }[] = [
   { id: "recommendations", label: "Recommendations" },
   { id: "groups", label: "Groups" },
   { id: "photos", label: "Photos" },
-  { id: "courses", label: "Courses" },
+  { id: "courses", label: "Learning" },
   { id: "events", label: "Events" },
 ];
 
@@ -204,9 +205,6 @@ export default function ProfilePage() {
   const [photos, setPhotos] = useState<string[]>([]);
   const [photosLoaded, setPhotosLoaded] = useState(false);
 
-  // Courses
-  const [courseProgress, setCourseProgress] = useState<Array<VentureCourse & { completedLessons: number; percentage: number }>>([]);
-  const [coursesLoaded, setCoursesLoaded] = useState(false);
 
   // Events
   const [userEvents, setUserEvents] = useState<Event[]>([]);
@@ -430,33 +428,6 @@ export default function ProfilePage() {
   };
 
   // ── Load courses ─────────────────────────────────────────────────────────────
-  const loadCourses = async () => {
-    if (coursesLoaded) return;
-    try {
-      const [coursesSnap, progressSnap] = await Promise.all([
-        getDocs(query(collection(db, COLLECTIONS.VENTURE_COURSES), orderBy("order"))),
-        getDocs(query(collection(db, COLLECTIONS.USER_PROGRESS), where("userId", "==", userId))),
-      ]);
-      const progressMap: Record<string, number> = {};
-      progressSnap.docs.forEach(d => {
-        const data = d.data() as UserProgress;
-        if (data.completed) {
-          progressMap[data.courseId] = (progressMap[data.courseId] || 0) + 1;
-        }
-      });
-      const courses = coursesSnap.docs.map(d => {
-        const course = { id: d.id, ...d.data() } as VentureCourse;
-        const completedLessons = progressMap[course.id] || 0;
-        const percentage = course.totalLessons > 0 ? Math.round((completedLessons / course.totalLessons) * 100) : 0;
-        return { ...course, completedLessons, percentage };
-      });
-      setCourseProgress(courses);
-    } catch (e) {
-      console.error(e);
-    } finally {
-      setCoursesLoaded(true);
-    }
-  };
 
   // ── Load events ──────────────────────────────────────────────────────────────
   const loadEvents = async () => {
@@ -1022,7 +993,6 @@ export default function ProfilePage() {
                 if (tab.id === "recommendations" && !recsLoaded) loadRecommendations();
                 if (tab.id === "groups" && !groupsLoaded) loadGroups();
                 if (tab.id === "photos" && !photosLoaded) loadPhotos();
-                if (tab.id === "courses" && !coursesLoaded) loadCourses();
                 if (tab.id === "events" && !eventsLoaded) loadEvents();
               }}
               className={`flex-shrink-0 px-4 py-3 text-sm font-semibold capitalize transition-colors border-b-2 whitespace-nowrap ${
@@ -1449,47 +1419,7 @@ export default function ProfilePage() {
         )}
 
         {/* COURSES TAB */}
-        {activeTab === "courses" && (
-          <div className="space-y-3">
-            {/* Progress banner */}
-            {courseProgress.length > 0 && (
-              <div className="bg-indigo-50 rounded-2xl border border-indigo-100 p-4 flex items-center gap-3">
-                <GraduationCap className="w-5 h-5 text-indigo-500 flex-shrink-0" />
-                <p className="text-sm font-semibold text-indigo-700">
-                  {courseProgress.filter(c => c.percentage === 100).length} of {courseProgress.length} courses completed
-                </p>
-              </div>
-            )}
-            {courseProgress.length === 0 ? (
-              <div className="bg-white rounded-2xl border border-slate-100 p-8 text-center">
-                <GraduationCap className="w-8 h-8 text-slate-200 mx-auto mb-2" />
-                <p className="text-sm text-slate-400">No course progress yet</p>
-              </div>
-            ) : (
-              courseProgress.map(course => (
-                <div key={course.id} className="bg-white rounded-2xl border border-slate-100 p-4 shadow-sm">
-                  <div className="flex items-start justify-between gap-2 mb-2">
-                    <p className="font-bold text-slate-900 text-sm">{course.title}</p>
-                    {course.percentage === 100 ? (
-                      <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-green-100 text-green-700 flex-shrink-0">Completed</span>
-                    ) : course.completedLessons > 0 ? (
-                      <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-100 text-amber-700 flex-shrink-0">In Progress</span>
-                    ) : (
-                      <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-100 text-slate-500 flex-shrink-0">Not Started</span>
-                    )}
-                  </div>
-                  <p className="text-xs text-slate-400 mb-2">{course.completedLessons} / {course.totalLessons} lessons</p>
-                  <div className="w-full bg-slate-100 rounded-full h-1.5">
-                    <div
-                      className="bg-indigo-500 h-1.5 rounded-full transition-all"
-                      style={{ width: `${course.percentage}%` }}
-                    />
-                  </div>
-                </div>
-              ))
-            )}
-          </div>
-        )}
+        {activeTab === "courses" && <ProfileLearning userId={userId} isMe={isMe} />}
 
         {/* EVENTS TAB */}
         {activeTab === "events" && (

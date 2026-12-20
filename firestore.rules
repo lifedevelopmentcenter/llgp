@@ -628,6 +628,29 @@ service cloud.firestore {
     match /uniAccessCodes/{code} { allow read, write: if isGlobalAdmin(); }
     // Free access for one named person (by email). Read and claimed only by the server.
     match /uniGrants/{grantId} { allow read, write: if isGlobalAdmin(); }
+    // A National Leader asks for a free University place for a member of their own nation.
+    // The global admin approves it in University admin (which then gives the member free access).
+    match /uniAccessRequests/{reqId} {
+      allow read: if isAuth() && (isGlobalAdmin() || resource.data.requestedBy == uid() || resource.data.memberId == uid());
+      allow create: if isAuth() && request.resource.data.requestedBy == uid()
+        && request.resource.data.status == 'pending'
+        && reqId == request.resource.data.memberId + '_' + request.resource.data.courseId
+        && (isGlobalAdmin() || (role() == 'national_leader'
+          && request.resource.data.nationId == userDoc().nationId
+          && get(/databases/$(database)/documents/users/$(request.resource.data.memberId)).data.get('nationId', '') == userDoc().nationId));
+      allow update: if isGlobalAdmin();
+      allow delete: if isAuth() && (isGlobalAdmin() || (resource.data.requestedBy == uid() && resource.data.status == 'pending'));
+    }
+
+    // A finished course a member chose to show on their profile (and maybe in the feed).
+    // Only for their own enrolment, and only once it is finished.
+    match /uniAchievements/{achId} {
+      allow read: if isAuth();
+      allow create: if isAuth() && request.resource.data.userId == uid()
+        && achId == uid() + '_' + request.resource.data.courseId
+        && get(/databases/$(database)/documents/uniEnrollments/$(achId)).data.get('completedAt', null) != null;
+      allow delete: if isAuth() && (resource.data.userId == uid() || isGlobalAdmin());
+    }
     match /uniRedemptions/{id} { allow read: if isGlobalAdmin(); }
     match /uniPayments/{id} { allow read, update: if isGlobalAdmin(); }
   }

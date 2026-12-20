@@ -103,8 +103,8 @@ const navItems: NavItem[] = [
     roles: ALL_MEMBER_ROLES,
     section: "learn",
     children: [
+      { label: "My learning", href: "/university", roles: ALL_MEMBER_ROLES },
       { label: "All courses", href: "https://theleadinglights.org/university/courses", roles: ALL_MEMBER_ROLES },
-      { label: "My courses", href: "https://theleadinglights.org/university/my", roles: ALL_MEMBER_ROLES },
       { label: "Teach a course", href: "https://theleadinglights.org/university/teach", roles: ALL_MEMBER_ROLES },
       { label: "Leadership Incubator", href: "/incubator", roles: ALL_MEMBER_ROLES },
       { label: "Resources", href: "/resources", roles: ALL_MEMBER_ROLES },
