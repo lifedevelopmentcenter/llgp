@@ -8,6 +8,13 @@ service firebase.storage {
       return request.auth != null;
     }
 
+    // An approved network member: the "member" claim the onUserWritten function puts on the
+    // sign-in token of users/{uid} with isActive. University buyers and people waiting for
+    // approval don't have it.
+    function isMember() {
+      return request.auth != null && request.auth.token.member == true;
+    }
+
     function isOwner(userId) {
       return request.auth.uid == userId;
     }
@@ -27,65 +34,79 @@ service firebase.storage {
     // ── Profile Avatars ───────────────────────────────────────
     // Path: avatars/{userId}
     match /avatars/{userId} {
-      allow read: if isAuth();
+      allow read: if isMember() || (isAuth() && isOwner(userId));
       allow write: if isAuth() && isOwner(userId) && isImage() && isUnder5MB();
     }
 
     // ── Profile Covers ────────────────────────────────────────
     // Path: covers/{userId}
     match /covers/{userId} {
-      allow read: if isAuth();
-      allow write: if isAuth() && isOwner(userId) && isImage() && isUnder5MB();
+      allow read: if isMember() || (isAuth() && isOwner(userId));
+      allow write: if isMember() && isOwner(userId) && isImage() && isUnder5MB();
     }
 
     // ── Group Covers ──────────────────────────────────────────
     // Path: groups/{groupId}/cover
     match /groups/{groupId}/cover {
-      allow read: if isAuth();
-      allow write: if isAuth() && isImage() && isUnder5MB();
+      allow read: if isMember();
+      allow write: if isMember() && isImage() && isUnder5MB();
+    }
+
+    // ── Group Avatars ─────────────────────────────────────────
+    // Path: groups/{groupId}/avatar
+    match /groups/{groupId}/avatar {
+      allow read: if isMember();
+      allow write: if isMember() && isImage() && isUnder5MB();
+    }
+
+    // ── Community course images (proposed by a member, before the course exists) ──
+    // Path: communityCourses/pending/{uid}_{time}
+    match /communityCourses/pending/{fileName} {
+      allow read: if isMember();
+      allow write: if isMember() && fileName.matches(request.auth.uid + '_.*') && isImage() && isUnder5MB();
     }
 
     // ── Group Post Media ─────────────────────────────────────
     // Path: groups/{groupId}/posts/{fileName}
     match /groups/{groupId}/posts/{fileName} {
-      allow read: if isAuth();
-      allow write: if isAuth() && isImage() && isUnder10MB();
+      allow read: if isMember();
+      allow write: if isMember() && isImage() && isUnder10MB();
     }
 
     // ── Post Media (Feed) ─────────────────────────────────────
     // Path: posts/{userId}/{fileName}
     match /posts/{userId}/{fileName} {
-      allow read: if isAuth();
-      allow write: if isAuth() && isOwner(userId) && isImage() && isUnder10MB();
+      allow read: if isMember();
+      allow write: if isMember() && isOwner(userId) && isImage() && isUnder10MB();
     }
 
     // ── Course Thumbnails ─────────────────────────────────────
     // Path: courses/{courseId}/thumbnail
     match /courses/{courseId}/thumbnail {
-      allow read: if isAuth();
-      allow write: if isAuth() && isImage() && isUnder5MB();
+      allow read: if isMember();
+      allow write: if isMember() && isImage() && isUnder5MB();
     }
 
     // ── Spotlight Thumbnails ──────────────────────────────────
     // Path: spotlights/{spotlightId}/thumbnail
     match /spotlights/{spotlightId}/thumbnail {
-      allow read: if isAuth();
-      allow write: if isAuth() && isImage() && isUnder5MB();
+      allow read: if isMember();
+      allow write: if isMember() && isImage() && isUnder5MB();
     }
 
     // ── Resources / Documents ────────────────────────────────
     // Path: resources/{fileName}
     // Allows PDFs, docs, and other file types for the Resources section
     match /resources/{fileName} {
-      allow read: if isAuth();
-      allow write: if isAuth() && request.resource.size < 50 * 1024 * 1024;
+      allow read: if isMember();
+      allow write: if isMember() && request.resource.size < 50 * 1024 * 1024;
     }
 
     // ── Stories ───────────────────────────────────────────────
     // Path: stories/{userId}/{fileName}
     match /stories/{userId}/{fileName} {
-      allow read: if isAuth();
-      allow write: if isAuth() && isOwner(userId) && isImage() && isUnder5MB();
+      allow read: if isMember();
+      allow write: if isMember() && isOwner(userId) && isImage() && isUnder5MB();
     }
 
     // ── Deny everything else ─────────────────────────────────
