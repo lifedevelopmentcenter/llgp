@@ -1,0 +1,14 @@
+{
+  "rules": {
+    "members": {
+      ".read": false,
+      ".write": false
+    },
+    "presence": {
+      ".read": "auth != null && root.child('members').child(auth.uid).val() === true",
+      "$uid": {
+        ".write": "auth != null && auth.uid === $uid"
+      }
+    }
+  }
+}

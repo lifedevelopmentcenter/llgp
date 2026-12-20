@@ -1,7 +1,8 @@
 import { initializeApp } from "firebase-admin/app";
 import { FieldValue, getFirestore } from "firebase-admin/firestore";
 import { getMessaging } from "firebase-admin/messaging";
-import { onDocumentCreated } from "firebase-functions/v2/firestore";
+import { getDatabase } from "firebase-admin/database";
+import { onDocumentCreated, onDocumentWritten } from "firebase-functions/v2/firestore";
 
 initializeApp();
 const db = getFirestore();
@@ -154,4 +155,14 @@ export const onBroadcastCreated = onDocumentCreated("broadcasts/{id}", async (ev
     sent += res.successCount;
   }
   await snap.ref.update({ status: "sent", sent, devices: tokens.length, sentAt: FieldValue.serverTimestamp() });
+});
+
+// ─── Who counts as a network member, for the online-status database ──────
+// Realtime Database rules cannot read Firestore, so approved members (users/{uid} with
+// isActive) are mirrored to /members/{uid}. Only members can see who is online.
+export const onUserWritten = onDocumentWritten("users/{uid}", async (event) => {
+  const after = event.data?.after;
+  const member = after?.exists === true && after.get("isActive") === true;
+  const ref = getDatabase().ref(`members/${event.params.uid}`);
+  await (member ? ref.set(true) : ref.remove());
 });
