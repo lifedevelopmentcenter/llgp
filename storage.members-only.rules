@@ -8,12 +8,11 @@ service firebase.storage {
       return request.auth != null;
     }
 
-    // An approved network member (users/{uid} with isActive in Firestore). University buyers
-    // and people waiting for approval are signed in but are not members.
+    // An approved network member: the "member" claim the onUserWritten function puts on the
+    // sign-in token of users/{uid} with isActive. University buyers and people waiting for
+    // approval don't have it.
     function isMember() {
-      return request.auth != null
-        && firestore.exists(/databases/(default)/documents/users/$(request.auth.uid))
-        && firestore.get(/databases/(default)/documents/users/$(request.auth.uid)).data.get('isActive', false) == true;
+      return request.auth != null && request.auth.token.member == true;
     }
 
     function isOwner(userId) {

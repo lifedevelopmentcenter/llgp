@@ -92,6 +92,21 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     return unsub;
   }, []);
 
+  // Approved members carry a "member" mark on their sign-in token (set by the onUserWritten
+  // function); photo storage checks it. Fetch a fresh token if the mark hasn't arrived yet,
+  // e.g. right after approval. Retries briefly because the function runs a moment later.
+  useEffect(() => {
+    if (!user || !profile?.isActive || typeof user.getIdTokenResult !== "function") return;
+    let stop = false;
+    (async () => {
+      for (let i = 0; i < 5 && !stop; i++) {
+        if ((await user.getIdTokenResult(i > 0)).claims.member === true) return;
+        await new Promise((r) => setTimeout(r, 3000));
+      }
+    })().catch(() => {});
+    return () => { stop = true; };
+  }, [user, profile?.isActive]);
+
   const signIn = async (email: string, password: string) => {
     await signInWithEmailAndPassword(auth, email, password);
   };

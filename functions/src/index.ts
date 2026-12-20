@@ -1,6 +1,7 @@
 import { initializeApp } from "firebase-admin/app";
 import { FieldValue, getFirestore } from "firebase-admin/firestore";
 import { getMessaging } from "firebase-admin/messaging";
+import { getAuth } from "firebase-admin/auth";
 import { getDatabase } from "firebase-admin/database";
 import { onDocumentCreated, onDocumentWritten } from "firebase-functions/v2/firestore";
 
@@ -158,11 +159,15 @@ export const onBroadcastCreated = onDocumentCreated("broadcasts/{id}", async (ev
 });
 
 // ─── Who counts as a network member, for the online-status database ──────
-// Realtime Database rules cannot read Firestore, so approved members (users/{uid} with
-// isActive) are mirrored to /members/{uid}. Only members can see who is online.
+// Realtime Database and Storage rules cannot read Firestore here, so approved members
+// (users/{uid} with isActive) are mirrored to /members/{uid} and to a "member" token claim.
 export const onUserWritten = onDocumentWritten("users/{uid}", async (event) => {
   const after = event.data?.after;
   const member = after?.exists === true && after.get("isActive") === true;
   const ref = getDatabase().ref(`members/${event.params.uid}`);
   await (member ? ref.set(true) : ref.remove());
+  // The same mark on their sign-in token, for photo storage rules.
+  const u = await getAuth().getUser(event.params.uid).catch(() => null);
+  if (u && (u.customClaims?.member === true) !== member)
+    await getAuth().setCustomUserClaims(u.uid, { ...(u.customClaims ?? {}), member });
 });
