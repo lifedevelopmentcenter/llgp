@@ -1,5 +1,6 @@
 "use client";
 import React, { useState } from "react";
+import { openUniversity, universityPath } from "@/lib/university/link";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
@@ -239,7 +240,11 @@ function NavLink({ item, onClose }: { item: NavItem; onClose?: () => void }) {
                     href={child.href}
                     target="_blank"
                     rel="noopener noreferrer"
-                    onClick={onClose}
+                    onClick={(e) => {
+                      const up = universityPath(child.href);
+                      if (up) openUniversity(e, up);
+                      onClose?.();
+                    }}
                     className="block py-1.5 px-2 rounded-lg text-sm text-white/50 hover:text-white transition-colors duration-150"
                   >
                     {child.label}
