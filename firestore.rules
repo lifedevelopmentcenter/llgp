@@ -626,6 +626,8 @@ service cloud.firestore {
     }
 
     match /uniAccessCodes/{code} { allow read, write: if isGlobalAdmin(); }
+    // Free access for one named person (by email). Read and claimed only by the server.
+    match /uniGrants/{grantId} { allow read, write: if isGlobalAdmin(); }
     match /uniRedemptions/{id} { allow read: if isGlobalAdmin(); }
     match /uniPayments/{id} { allow read, update: if isGlobalAdmin(); }
   }
