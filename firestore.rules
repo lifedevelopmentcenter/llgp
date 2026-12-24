@@ -565,11 +565,40 @@ service cloud.firestore {
         && request.resource.data.videos is map && request.resource.data.videos.size() <= 100;
     }
 
+    // Learners write their own answers; only the course's teacher (or an admin) writes the feedback
+    // fields, and the learner can never change them. Sizes are capped so one doc can't grow without limit.
     match /uniSubmissions/{subId} {
+      function subFeedbackKeys() {
+        return ['feedback', 'feedbackBy', 'feedbackByName', 'feedbackAt', 'reviewed'];
+      }
+      function subAnswerOk() {
+        let d = request.resource.data;
+        return d.userId == uid()
+          && d.keys().hasOnly(['userId', 'userName', 'userEmail', 'courseId', 'lessonId', 'lessonTitle',
+               'text', 'answers', 'submittedAt', 'updatedAt'].concat(subFeedbackKeys()))
+          && d.courseId is string && d.lessonId is string
+          && subId == uid() + '_' + d.courseId + '_' + d.lessonId
+          && d.get('text', '') is string && d.get('text', '').size() <= 60000
+          && d.get('userName', '') is string && d.get('userName', '').size() <= 200
+          && d.get('lessonTitle', '') is string && d.get('lessonTitle', '').size() <= 300
+          && d.get('answers', {}) is map && d.get('answers', {}).size() <= 50;
+      }
       allow read: if isAuth() && (subId.split('_')[0] == uid() || resource.data.userId == uid()
         || uniCourse(resource.data.courseId).authorId == uid() || isGlobalAdmin());
-      allow create, update: if isAuth() && subId.split('_')[0] == uid()
-        && request.resource.data.userId == uid();
+      allow create: if isAuth() && subAnswerOk()
+        && !request.resource.data.keys().hasAny(subFeedbackKeys());
+      allow update: if isAuth() && resource.data.userId == uid() && subAnswerOk()
+        && request.resource.data.courseId == resource.data.courseId
+        && !request.resource.data.diff(resource.data).affectedKeys().hasAny(subFeedbackKeys());
+      // Teacher feedback: only the feedback fields change, stamped with who wrote it and the server clock.
+      allow update: if isAuth()
+        && (uniCourse(resource.data.courseId).authorId == uid() || isGlobalAdmin())
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(subFeedbackKeys())
+        && request.resource.data.get('feedback', '') is string && request.resource.data.get('feedback', '').size() <= 5000
+        && request.resource.data.get('reviewed', false) is bool
+        && request.resource.data.feedbackBy == uid()
+        && request.resource.data.feedbackAt == request.time
+        && request.resource.data.get('feedbackByName', '') is string && request.resource.data.get('feedbackByName', '').size() <= 200;
     }
 
     // Live class: the teacher's current lesson; enrolled learners follow it (Theo-style).
