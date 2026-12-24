@@ -518,7 +518,7 @@ service cloud.firestore {
         && resource.data.status != 'pending'
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
              'title', 'subtitle', 'description', 'category', 'authorBio', 'outcomes',
-             'priceCents', 'outline', 'lessonCount', 'status', 'updatedAt', 'openLessons', 'pacing'])
+             'priceCents', 'outline', 'lessonCount', 'status', 'updatedAt', 'openLessons', 'pacing', 'listenCode'])
         && (request.resource.data.status == resource.data.status
             || request.resource.data.status in ['draft', 'pending']));
       allow delete: if isGlobalAdmin()
