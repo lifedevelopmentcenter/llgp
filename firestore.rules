@@ -556,6 +556,15 @@ service cloud.firestore {
       allow create, delete: if isGlobalAdmin();
     }
 
+    // Which recorded sessions a learner has watched, per lesson: their own doc, only for themselves.
+    match /uniProgress/{pid} {
+      allow read: if isAuth() && pid.split('_')[0] == uid();
+      allow create, update: if isAuth() && pid == uid() + '_' + request.resource.data.courseId
+        && request.resource.data.uid == uid()
+        && request.resource.data.keys().hasOnly(['uid', 'courseId', 'videos', 'updatedAt'])
+        && request.resource.data.videos is map && request.resource.data.videos.size() <= 100;
+    }
+
     match /uniSubmissions/{subId} {
       allow read: if isAuth() && (subId.split('_')[0] == uid() || resource.data.userId == uid()
         || uniCourse(resource.data.courseId).authorId == uid() || isGlobalAdmin());
