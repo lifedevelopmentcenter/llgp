@@ -537,9 +537,22 @@ service cloud.firestore {
     match /uniEnrollments/{enrollId} {
       allow read: if isAuth() && (enrollId.split('_')[0] == uid()
         || resource.data.userId == uid() || isGlobalAdmin());
+      // Learners record their own progress, within limits that keep certificates honest: one lesson
+      // per write, 100% only once every lesson is done (and the LAMP, for a LAMP course), and the
+      // finish date stamped by the server clock, never backdated.
+      function enrolNext() { return request.resource.data; }
+      function enrolChanged() { return enrolNext().diff(resource.data).affectedKeys(); }
       allow update: if isAuth() && resource.data.userId == uid()
-        && request.resource.data.diff(resource.data).affectedKeys()
-             .hasOnly(['completed', 'lastLessonId', 'percent', 'completedAt', 'updatedAt']);
+        && enrolChanged().hasOnly(['completed', 'lastLessonId', 'percent', 'completedAt', 'updatedAt'])
+        && enrolNext().get('completed', []) is list
+        && enrolNext().get('completed', []).size() <= resource.data.get('completed', []).size() + 1
+        && enrolNext().get('percent', 0) is number
+        && enrolNext().get('percent', 0) >= 0 && enrolNext().get('percent', 0) <= 100
+        && (enrolNext().get('percent', 0) < 100
+            || (enrolNext().get('completed', []).size() >= uniCourse(resource.data.courseId).get('lessonCount', 1)
+                && (uniCourse(resource.data.courseId).get('completeWith', '') != 'lamp'
+                    || resource.data.get('lamp', {}).get('complete', false) == true)))
+        && (!('completedAt' in enrolChanged()) || enrolNext().completedAt == request.time);
       allow create, delete: if isGlobalAdmin();
     }
 
