@@ -1,6 +1,6 @@
 "use client";
 import React, { useState } from "react";
-import { openUniversity, universityPath } from "@/lib/university/link";
+import { UNIVERSITY, openUniversity, universityPath } from "@/lib/university/link";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
@@ -8,7 +8,7 @@ import {
   Settings,
   ChevronDown, ChevronRight, LogOut, X,
   Calendar, Radio, Search, Film, Heart, BarChart2, Bell, UserPlus, Edit3,
-  ClipboardList, ListChecks,
+  ClipboardList, ListChecks, Rocket,
 } from "lucide-react";
 import { Logo } from "@/components/ui/Logo";
 import { cn } from "@/lib/utils";
@@ -104,11 +104,16 @@ const navItems: NavItem[] = [
     section: "learn",
     children: [
       { label: "My learning", href: "/university", roles: ALL_MEMBER_ROLES },
-      { label: "All courses", href: "https://theleadinglights.org/university/courses", roles: ALL_MEMBER_ROLES },
-      { label: "Teach a course", href: "https://theleadinglights.org/university/teach", roles: ALL_MEMBER_ROLES },
-      { label: "Leadership Incubator", href: "/incubator", roles: ALL_MEMBER_ROLES },
+      { label: "All courses", href: `${UNIVERSITY}/courses`, roles: ALL_MEMBER_ROLES },
+      { label: "Teach a course", href: `${UNIVERSITY}/teach`, roles: ALL_MEMBER_ROLES },
       { label: "Resources", href: "/resources", roles: ALL_MEMBER_ROLES },
     ],
+  },
+  {
+    label: "Leadership Incubator", href: "/incubator",
+    icon: <Rocket className="w-[18px] h-[18px]" />,
+    roles: ALL_MEMBER_ROLES,
+    section: "learn",
   },
   {
     label: "Events", href: "/events",
@@ -190,7 +195,6 @@ const navItems: NavItem[] = [
     children: [
       { label: "Users", href: "/admin/users", roles: ["global_admin"] },
       { label: "Nations & Cities", href: "/admin/nations", roles: ["global_admin"] },
-      { label: "Courses", href: "/admin/courses", roles: ["global_admin"] },
       { label: "Leadership Program Submissions", href: "/admin/submissions", roles: ["global_admin"] },
       { label: "Moderation", href: "/admin/moderation", roles: ["global_admin"] },
       { label: "Send Announcement", href: "/admin/broadcast", roles: ["global_admin"] },

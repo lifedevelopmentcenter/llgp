@@ -173,8 +173,9 @@ service cloud.firestore {
     }
 
     // ── User Progress ─────────────────────────────────────────
+    // Old in-platform course progress (retired; courses live in the University). Owner or admin only.
     match /userProgress/{progressId} {
-      allow read: if isMember();
+      allow read: if isMember() && (resource.data.userId == uid() || isGlobalAdmin());
       allow create: if isMember() && request.resource.data.userId == uid();
       allow update: if isMember() && resource.data.userId == uid();
     }
@@ -311,10 +312,10 @@ service cloud.firestore {
       allow delete: if isMember() && (isGlobalAdmin() || resource.data.submittedBy == uid());
     }
 
-    // ── Community Courses ─────────────────────────────────────
+    // ── Community Courses (retired: members now teach in the University, uniCourses) ──
     match /communityCourses/{courseId} {
       allow read: if isMember();
-      allow create: if isMember();
+      allow create: if false;
       allow update: if isMember() && (isGlobalAdmin() || resource.data.instructorId == uid());
       allow delete: if isGlobalAdmin();
     }
@@ -373,8 +374,9 @@ service cloud.firestore {
     }
 
     // ── Course Enrollments ────────────────────────────────────
+    // Retired with communityCourses. Owner or admin only.
     match /courseEnrollments/{enrollId} {
-      allow read: if isMember();
+      allow read: if isMember() && (resource.data.userId == uid() || isGlobalAdmin());
       allow create: if isMember() && request.resource.data.userId == uid();
       allow delete: if isMember() && resource.data.userId == uid();
     }
@@ -487,7 +489,7 @@ service cloud.firestore {
         allow delete: if canWriteMissionOperations();
       }
     }
-    // ══ Leading Lights University (university.leadinglightsnetwork.org, own repo) ══
+    // ══ Leading Lights University (theleadinglights.org/university, own repo) ══
     // Same Firebase project, so its rules live here. Enrollments, codes and payments are
     // created only by the University server (Admin SDK).
     function uniCourse(courseId) {

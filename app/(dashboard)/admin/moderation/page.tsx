@@ -6,7 +6,7 @@ import {
   deleteDoc, doc, updateDoc,
 } from "firebase/firestore";
 import {
-  Shield, Flag, BookOpen, Star, Check, X, Trash2, ExternalLink,
+  Shield, Flag, Star, Check, X, Trash2, ExternalLink,
 } from "lucide-react";
 import Link from "next/link";
 import { db } from "@/lib/firebase/config";
@@ -17,9 +17,9 @@ import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { timeAgo } from "@/lib/utils";
 import toast from "react-hot-toast";
-import type { Report, Spotlight, CommunityCourse } from "@/lib/types";
+import type { Report, Spotlight } from "@/lib/types";
 
-type TabKey = "reports" | "spotlights" | "courses";
+type TabKey = "reports" | "spotlights";
 
 export default function ModerationPage() {
   const { profile } = useAuth();
@@ -29,7 +29,6 @@ export default function ModerationPage() {
 
   const [reports, setReports] = useState<Report[]>([]);
   const [spotlights, setSpotlights] = useState<Spotlight[]>([]);
-  const [courses, setCourses] = useState<CommunityCourse[]>([]);
 
   // Access guard
   if (profile && profile.role !== "global_admin") {
@@ -47,14 +46,12 @@ export default function ModerationPage() {
   useEffect(() => {
     const load = async () => {
       try {
-        const [reportsSnap, spotlightsSnap, coursesSnap] = await Promise.all([
+        const [reportsSnap, spotlightsSnap] = await Promise.all([
           getDocs(query(collection(db, COLLECTIONS.REPORTS), orderBy("createdAt", "desc"))),
           getDocs(query(collection(db, COLLECTIONS.SPOTLIGHTS), where("isApproved", "==", false))),
-          getDocs(query(collection(db, COLLECTIONS.COMMUNITY_COURSES), where("status", "==", "pending"))),
         ]);
         setReports(reportsSnap.docs.map(d => ({ id: d.id, ...d.data() } as Report)));
         setSpotlights(spotlightsSnap.docs.map(d => ({ id: d.id, ...d.data() } as Spotlight)));
-        setCourses(coursesSnap.docs.map(d => ({ id: d.id, ...d.data() } as CommunityCourse)));
       } catch (e) {
         console.error(e);
         toast.error("Failed to load moderation data.");
@@ -108,33 +105,11 @@ export default function ModerationPage() {
     }
   };
 
-  // ── Course actions ──────────────────────────────────────────
-  const approveCourse = async (id: string) => {
-    try {
-      await updateDoc(doc(db, COLLECTIONS.COMMUNITY_COURSES, id), { status: "published" });
-      setCourses(prev => prev.map(c => c.id === id ? { ...c, status: "published" as const } : c));
-      toast.success("Course approved and published.");
-    } catch (e) {
-      toast.error("Failed to approve course.");
-    }
-  };
-
-  const rejectCourse = async (id: string) => {
-    try {
-      await updateDoc(doc(db, COLLECTIONS.COMMUNITY_COURSES, id), { status: "rejected" });
-      setCourses(prev => prev.filter(c => c.id !== id));
-      toast.success("Course rejected.");
-    } catch (e) {
-      toast.error("Failed to reject course.");
-    }
-  };
-
   if (loading || !profile) return <PageLoader />;
 
   const TABS: { key: TabKey; label: string; icon: React.ReactNode; count: number }[] = [
     { key: "reports", label: "Reported Posts", icon: <Flag className="w-4 h-4" />, count: reports.length },
     { key: "spotlights", label: "Pending Spotlights", icon: <Star className="w-4 h-4" />, count: spotlights.length },
-    { key: "courses", label: "Pending Courses", icon: <BookOpen className="w-4 h-4" />, count: courses.length },
   ];
 
   return (
@@ -307,59 +282,6 @@ export default function ModerationPage() {
         </div>
       )}
 
-      {/* ── SECTION 3: Pending Courses ── */}
-      {tab === "courses" && (
-        <div className="space-y-3">
-          <div className="flex items-center justify-between">
-            <h2 className="text-sm font-bold text-slate-700 uppercase tracking-widest">
-              Pending Community Courses
-              <span className="ml-2 text-xs font-bold bg-indigo-100 text-indigo-600 px-2 py-0.5 rounded-full normal-case tracking-normal">{courses.length}</span>
-            </h2>
-          </div>
-          {courses.length === 0 ? (
-            <Card>
-              <div className="py-10 text-center">
-                <BookOpen className="w-8 h-8 text-slate-200 mx-auto mb-2" />
-                <p className="text-sm font-semibold text-slate-400">No pending courses</p>
-                <p className="text-xs text-slate-400 mt-0.5">All course submissions have been reviewed.</p>
-              </div>
-            </Card>
-          ) : (
-            courses.map(course => (
-              <Card key={course.id} className="rounded-2xl">
-                <div className="flex items-start justify-between gap-3">
-                  <div className="flex-1 min-w-0">
-                    <p className="font-bold text-slate-900 text-sm">{course.title}</p>
-                    <p className="text-xs text-slate-500 mt-0.5">{course.instructorName}</p>
-                    <div className="flex items-center gap-2 mt-1.5">
-                      <span className="text-[10px] font-bold bg-slate-100 text-slate-600 px-2 py-0.5 rounded-full">{course.category}</span>
-                      <span className="text-[10px] font-bold bg-amber-100 text-amber-600 px-2 py-0.5 rounded-full capitalize">{course.status}</span>
-                    </div>
-                  </div>
-                  <div className="flex gap-2 flex-shrink-0">
-                    <Button
-                      size="sm"
-                      className="!bg-emerald-600 hover:!bg-emerald-700 !text-white"
-                      onClick={() => approveCourse(course.id)}
-                    >
-                      <Check className="w-3.5 h-3.5" />
-                      Approve
-                    </Button>
-                    <Button
-                      size="sm"
-                      className="!bg-red-600 hover:!bg-red-700 !text-white"
-                      onClick={() => rejectCourse(course.id)}
-                    >
-                      <X className="w-3.5 h-3.5" />
-                      Reject
-                    </Button>
-                  </div>
-                </div>
-              </Card>
-            ))
-          )}
-        </div>
-      )}
     </div>
   );
 }

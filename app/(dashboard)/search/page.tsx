@@ -8,7 +8,7 @@ import {
   limit,
   query as firestoreQuery,
 } from "firebase/firestore";
-import { Search, Users, FileText, Layers, MapPin } from "lucide-react";
+import { Search, Users, FileText, Layers, MapPin, GraduationCap } from "lucide-react";
 import Link from "next/link";
 import { db } from "@/lib/firebase/config";
 import { COLLECTIONS } from "@/lib/firebase/firestore";
@@ -17,6 +17,7 @@ import { PageLoader } from "@/components/ui/Spinner";
 import { getRoleColor, timeAgo } from "@/lib/utils";
 import { ROLE_LABELS } from "@/lib/types";
 import type { UserProfile, Post, Group } from "@/lib/types";
+import { UniCourseCard, byFeatured, loadUniversityCourses, matchCourse, type UniCourse } from "@/components/university/UniversityCatalogue";
 
 // ---------------------------------------------------------------------------
 // Helpers
@@ -93,10 +94,11 @@ function SkeletonList() {
 
 export default function SearchPage() {
   const [searchQuery, setSearchQuery] = useState("");
-  const [tab, setTab] = useState<"all" | "people" | "posts" | "groups">("all");
+  const [tab, setTab] = useState<"all" | "people" | "courses" | "posts" | "groups">("all");
   const [users, setUsers] = useState<UserProfile[]>([]);
   const [posts, setPosts] = useState<Post[]>([]);
   const [groups, setGroups] = useState<Group[]>([]);
+  const [courses, setCourses] = useState<UniCourse[]>([]);
   const [loading, setLoading] = useState(false);
   const [searched, setSearched] = useState(false);
 
@@ -105,12 +107,14 @@ export default function SearchPage() {
     setLoading(true);
     setSearched(true);
     try {
-      const [usersSnap, postsSnap, groupsSnap] = await Promise.all([
+      const [usersSnap, postsSnap, groupsSnap, uniCourses] = await Promise.all([
         getDocs(collection(db, COLLECTIONS.USERS)),
         getDocs(firestoreQuery(collection(db, COLLECTIONS.POSTS), orderBy("createdAt", "desc"), limit(100))),
         getDocs(collection(db, COLLECTIONS.GROUPS)),
+        loadUniversityCourses().catch(() => [] as UniCourse[]),
       ]);
       const q = searchQuery.toLowerCase();
+      setCourses(uniCourses.filter(c => matchCourse(c, q)).sort(byFeatured));
       setUsers(
         usersSnap.docs
           .map(d => ({ id: d.id, ...d.data() } as UserProfile))
@@ -149,16 +153,18 @@ export default function SearchPage() {
     }
   };
 
-  const totalResults = users.length + posts.length + groups.length;
+  const totalResults = users.length + courses.length + posts.length + groups.length;
 
   const tabs = [
     { key: "all" as const, label: "All", count: totalResults },
     { key: "people" as const, label: "People", count: users.length, icon: <Users className="w-3.5 h-3.5" /> },
+    { key: "courses" as const, label: "Courses", count: courses.length, icon: <GraduationCap className="w-3.5 h-3.5" /> },
     { key: "posts" as const, label: "Posts", count: posts.length, icon: <FileText className="w-3.5 h-3.5" /> },
     { key: "groups" as const, label: "Groups", count: groups.length, icon: <Layers className="w-3.5 h-3.5" /> },
   ];
 
   const showPeople = tab === "all" || tab === "people";
+  const showCourses = tab === "all" || tab === "courses";
   const showPosts = tab === "all" || tab === "posts";
   const showGroups = tab === "all" || tab === "groups";
 
@@ -170,7 +176,7 @@ export default function SearchPage() {
           <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400 pointer-events-none" />
           <input
             className="w-full pl-10 pr-4 py-3 rounded-2xl border border-slate-200 bg-white text-sm shadow-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
-            placeholder="Search people, posts, groups…"
+            placeholder="Search people, courses, posts, groups…"
             value={searchQuery}
             onChange={e => setSearchQuery(e.target.value)}
             onKeyDown={e => e.key === "Enter" && search()}
@@ -242,7 +248,7 @@ export default function SearchPage() {
           </div>
           <h2 className="text-lg font-bold text-slate-900 mb-1">Search Leading Lights</h2>
           <p className="text-sm text-slate-400 max-w-xs">
-            Find people, posts, and groups across the platform. Type a name, topic, or keyword above.
+            Find people, University courses, posts, and groups across the platform. Type a name, topic, or keyword above.
           </p>
         </div>
       )}
@@ -307,6 +313,27 @@ export default function SearchPage() {
                   </Link>
                 ))}
               </div>
+            </section>
+          )}
+
+          {/* Courses (Leading Lights University) */}
+          {showCourses && courses.length > 0 && (
+            <section>
+              <div className="flex items-center gap-2 mb-3">
+                <GraduationCap className="w-4 h-4 text-indigo-500" />
+                <h2 className="text-sm font-bold text-slate-700 uppercase tracking-widest">Courses</h2>
+                <span className="text-xs text-slate-400">({courses.length})</span>
+              </div>
+              <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-3">
+                {(tab === "all" ? courses.slice(0, 6) : courses).map(course => (
+                  <UniCourseCard key={course.id} course={course} />
+                ))}
+              </div>
+              {tab === "all" && courses.length > 6 && (
+                <button onClick={() => setTab("courses")} className="mt-3 text-xs font-semibold text-indigo-600 hover:text-indigo-700">
+                  See all {courses.length} courses →
+                </button>
+              )}
             </section>
           )}
 

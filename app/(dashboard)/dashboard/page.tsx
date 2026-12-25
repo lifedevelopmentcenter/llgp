@@ -21,6 +21,7 @@ import type { Comment, Post, Announcement, UserProfile, Story, LiveEvent, Spotli
 import { Radio, Plus, Globe, MessageSquare, Check, ChevronRight, X, Image, Link2, ChevronLeft, ExternalLink, Rocket, MoreHorizontal, Trash2, Image as ImageIcon, HandHeart, Sparkles, Lightbulb, CalendarDays, Film, Users, Globe2 } from "lucide-react";
 import { WelcomeBand, JourneyCard } from "@/components/dashboard/WelcomeBand";
 import { MyLearning } from "@/components/university/MyLearning";
+import { UniversityCatalogue } from "@/components/university/UniversityCatalogue";
 import toast from "react-hot-toast";
 
 // ── Helpers ────────────────────────────────────────────────
@@ -762,6 +763,8 @@ export default function DashboardPage() {
           <WelcomeBand firstName={firstName} />
 
           <MyLearning uid={profile?.id} />
+
+          <UniversityCatalogue variant="new" card />
 
           {/* 1. Stories strip */}
           <StoriesStrip stories={stories} onAdd={() => setCreateStoryOpen(true)} onView={setViewingStory} />

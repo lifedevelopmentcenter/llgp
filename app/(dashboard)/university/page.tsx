@@ -5,6 +5,7 @@ import { useAuth } from "@/lib/hooks/useAuth";
 import { UniversityLink } from "@/components/university/UniversityLink";
 import { MyLearning, useMyEnrollments } from "@/components/university/MyLearning";
 import { LeaderAccess } from "@/components/university/LeaderAccess";
+import { UniversityCatalogue } from "@/components/university/UniversityCatalogue";
 
 /** Leading Lights University inside the Global Network: your learning, the way in, and (for National Leaders) free places. */
 export default function UniversityHub() {
@@ -26,15 +27,24 @@ export default function UniversityHub() {
       </div>
 
       {mine && !mine.length ? (
-        <div className="card p-6 text-center">
-          <BookOpen className="mx-auto h-8 w-8 text-slate-300" />
-          <p className="mt-2 font-semibold text-slate-900">You haven&rsquo;t started a course yet</p>
-          <p className="mt-1 text-sm text-slate-500">Most leaders begin with Venture 100, where you discover your purpose and write your LAMP.</p>
-          <UniversityLink path="/courses/venture-100" className="btn-primary mt-4">Start with Venture 100</UniversityLink>
+        <div className="card flex flex-wrap items-center gap-4 p-5">
+          <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-[#8b2635]/10 text-[#8b2635]">
+            <BookOpen className="h-5 w-5" />
+          </span>
+          <div className="min-w-0 flex-1">
+            <p className="font-semibold text-slate-900">You haven&rsquo;t started a course yet</p>
+            <p className="mt-0.5 text-sm text-slate-500">
+              Pick any course below. Many leaders begin with{" "}
+              <UniversityLink path="/courses/venture-100" className="font-semibold text-[#8b2635] hover:underline">Venture 100</UniversityLink>, where you discover your purpose and write your LAMP.
+            </p>
+          </div>
         </div>
       ) : (
         <MyLearning uid={profile?.id} />
       )}
+
+      <UniversityCatalogue variant="featured" />
+      <UniversityCatalogue variant="new" skipFeatured />
 
       {profile && canRequest && (
         <section className="space-y-3">

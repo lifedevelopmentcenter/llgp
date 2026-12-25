@@ -349,7 +349,7 @@ export default function OnboardingPage() {
                   "Explore the member directory",
                   "Join a group",
                   "Connect with members around the world",
-                  "Take courses or create your own course",
+                  "Take courses at Leading Lights University (to teach one, apply to be a teacher there)",
                   "Share a project, ministry, or cause you're working on",
                 ].map((item) => (
                   <div key={item} className="flex items-center gap-2 text-sm text-slate-600">

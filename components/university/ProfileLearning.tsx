@@ -1,12 +1,12 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { collection, deleteDoc, doc, onSnapshot, query, where } from "firebase/firestore";
+import { collection, onSnapshot, query, where } from "firebase/firestore";
 import { Award, BookOpen, GraduationCap, Share2 } from "lucide-react";
 import toast from "react-hot-toast";
 import { db } from "@/lib/firebase/config";
 import { useAuth } from "@/lib/hooks/useAuth";
-import { shareAchievement } from "@/lib/university/share";
+import { hideAchievement, shareAchievement } from "@/lib/university/share";
 import { UniversityLink } from "@/components/university/UniversityLink";
 import { lessonPath, progressOf, useMyEnrollments } from "@/components/university/MyLearning";
 
@@ -82,6 +82,18 @@ function MyCourses({ userId, shared }: { userId: string; shared: Achievement[] }
     setBusy("");
   }
 
+  async function hide(courseId: string, a: Achievement) {
+    if (a.postId && !confirm("Hide this course? The post you shared in the feed will be deleted too.")) return;
+    setBusy(courseId);
+    try {
+      await hideAchievement(a);
+      toast.success(a.postId ? "Hidden, and the feed post was removed" : "Hidden from your profile");
+    } catch {
+      toast.error("Couldn't hide it. Please try again.");
+    }
+    setBusy("");
+  }
+
   return (
     <div className="space-y-3">
       <p className="text-xs text-slate-400">Only you see your progress. Finished courses you share appear on your profile for other members.</p>
@@ -111,7 +123,7 @@ function MyCourses({ userId, shared }: { userId: string; shared: Achievement[] }
                 {s ? (
                   <>
                     <span className="text-slate-400">Shown on your profile{s.postId ? " · shared in the feed" : ""}</span>
-                    <button onClick={() => deleteDoc(doc(db, "uniAchievements", s.id))} className="text-slate-400 hover:text-slate-600">Hide</button>
+                    <button disabled={busy === e.courseId} onClick={() => hide(e.courseId, s)} className="text-slate-400 hover:text-slate-600">Hide</button>
                   </>
                 ) : (
                   <>

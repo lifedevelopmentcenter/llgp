@@ -1,4 +1,4 @@
-import { collection, doc, serverTimestamp, writeBatch } from "firebase/firestore";
+import { collection, deleteDoc, doc, serverTimestamp, writeBatch } from "firebase/firestore";
 import { db } from "@/lib/firebase/config";
 import { COLLECTIONS } from "@/lib/firebase/firestore";
 import type { UserProfile } from "@/lib/types";
@@ -36,4 +36,14 @@ export async function shareAchievement(
       createdAt: serverTimestamp(), updatedAt: serverTimestamp(),
     });
   await b.commit();
+}
+
+/**
+ * Hides a shared course: removes the achievement from the profile and, if it was shared in the feed,
+ * deletes that post too (the member is its author, so rules allow it). The post goes separately so a
+ * post the member already deleted doesn't stop the achievement being hidden.
+ */
+export async function hideAchievement(a: { id: string; postId?: string | null }) {
+  await deleteDoc(doc(db, "uniAchievements", a.id));
+  if (a.postId) await deleteDoc(doc(db, COLLECTIONS.POSTS, a.postId)).catch(() => {});
 }

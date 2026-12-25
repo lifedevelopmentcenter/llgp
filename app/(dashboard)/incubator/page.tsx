@@ -56,12 +56,12 @@ export default function IncubatorPage() {
     <div className="space-y-5">
       <div className="flex items-start justify-between">
         <div>
-          <p className="eyebrow mb-1">Leading Lights University</p>
+          <p className="eyebrow mb-1">Global Network program</p>
           <h1 className="page-title">Leadership Incubator</h1>
           <p className="text-sm text-slate-500 mt-0.5">A guided 6-week leadership program</p>
         </div>
         {profile?.role === "global_admin" && (
-          <Link href="/admin/courses" className="text-sm text-indigo-600 font-medium">Manage →</Link>
+          <Link href="/admin/courses#incubator" className="text-sm text-indigo-600 font-medium">Manage modules →</Link>
         )}
       </div>
 

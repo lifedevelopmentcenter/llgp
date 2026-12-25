@@ -391,54 +391,6 @@ export interface GlobalOperationDocument {
 }
 
 // ----------------------------------------------------------
-// VENTURE 100 TRAINING
-// ----------------------------------------------------------
-
-export interface VentureCourse {
-  id: string;
-  title: string;
-  description: string;
-  coverImage?: string;
-  totalLessons: number;
-  order: number;
-  isPublished: boolean;
-  createdAt: Timestamp;
-  updatedAt: Timestamp;
-}
-
-export interface VentureLesson {
-  id: string;
-  courseId: string;
-  title: string;
-  description?: string;
-  videoUrl?: string;
-  content?: string;
-  duration?: number; // minutes
-  order: number;
-  isPublished: boolean;
-  createdAt: Timestamp;
-  updatedAt: Timestamp;
-}
-
-export interface UserProgress {
-  id: string;
-  userId: string;
-  courseId: string;
-  lessonId: string;
-  completed: boolean;
-  completedAt?: Timestamp;
-  createdAt: Timestamp;
-}
-
-export interface CourseProgress {
-  courseId: string;
-  totalLessons: number;
-  completedLessons: number;
-  percentage: number;
-  lastAccessedAt?: Timestamp;
-}
-
-// ----------------------------------------------------------
 // LLGLI – LEADERSHIP INCUBATOR
 // ----------------------------------------------------------
 
@@ -839,30 +791,6 @@ export interface Spotlight {
 }
 
 // ----------------------------------------------------------
-// COMMUNITY COURSES (Leading Lights University)
-// ----------------------------------------------------------
-
-export interface CommunityCourse {
-  id: string;
-  title: string;
-  description: string;
-  instructorId: string;
-  instructorName: string;
-  instructorPhoto?: string | null;
-  category: string;
-  thumbnailUrl?: string;
-  externalUrl?: string;
-  status: "pending" | "approved" | "published" | "rejected";
-  enrollmentCount: number;
-  lessonCount: number;
-  nationId?: string | null;
-  nationName?: string | null;
-  tags?: string[];
-  createdAt: Timestamp;
-  updatedAt: Timestamp;
-}
-
-// ----------------------------------------------------------
 // INVITATIONS
 // ----------------------------------------------------------
 
@@ -880,30 +808,6 @@ export interface Invitation {
   status: "pending" | "used" | "expired";
   expiresAt: Timestamp;
   createdAt: Timestamp;
-}
-
-// ----------------------------------------------------------
-// LESSON COMMENTS & NOTES
-// ----------------------------------------------------------
-
-export interface LessonComment {
-  id: string;
-  lessonId: string;
-  courseId: string;
-  authorId: string;
-  authorName: string;
-  authorPhoto?: string | null;
-  body: string;
-  createdAt: Timestamp;
-}
-
-export interface LessonNote {
-  id: string;
-  userId: string;
-  lessonId: string;
-  courseId: string;
-  notes: string;
-  updatedAt: Timestamp;
 }
 
 // ----------------------------------------------------------

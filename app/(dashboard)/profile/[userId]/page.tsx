@@ -31,7 +31,7 @@ import { PageLoader } from "@/components/ui/Spinner";
 import { ROLE_LABELS } from "@/lib/types";
 import { getRoleColor, timeAgo } from "@/lib/utils";
 import toast from "react-hot-toast";
-import type { UserProfile, Group, VentureCourse, UserProgress, Event, Follow, ProfileView, Recommendation } from "@/lib/types";
+import type { UserProfile, Group, Event, Follow, ProfileView, Recommendation } from "@/lib/types";
 
 // ─── Constants ────────────────────────────────────────────────────────────────
 
@@ -426,8 +426,6 @@ export default function ProfilePage() {
       setPhotosLoaded(true);
     }
   };
-
-  // ── Load courses ─────────────────────────────────────────────────────────────
 
   // ── Load events ──────────────────────────────────────────────────────────────
   const loadEvents = async () => {
