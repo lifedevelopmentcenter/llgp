@@ -495,6 +495,10 @@ service cloud.firestore {
     function uniCourse(courseId) {
       return get(/databases/$(database)/documents/uniCourses/$(courseId)).data;
     }
+    // Owner or co-owner (editorIds: e.g. a spouse who teaches with them). Only the owner is paid.
+    function uniTeaches(c) {
+      return isAuth() && (c.authorId == uid() || uid() in c.get('editorIds', []));
+    }
     function uniEnrolled(courseId) {
       return isAuth() && exists(/databases/$(database)/documents/uniEnrollments/$(request.auth.uid + '_' + courseId));
     }
@@ -508,15 +512,14 @@ service cloud.firestore {
 
     match /uniCourses/{courseId} {
       allow read: if resource.data.status in ['published', 'coming_soon', 'preview']
-        || (isAuth() && (resource.data.authorId == uid() || isGlobalAdmin()));
+        || uniTeaches(resource.data) || isGlobalAdmin();
       allow create: if isGlobalAdmin() || (exists(/databases/$(database)/documents/uniTeachers/$(uid())) && isApprovedTeacher()
         && request.resource.data.authorId == uid()
         && request.resource.data.official == false
         && request.resource.data.level == 'community'
         && request.resource.data.status == 'draft'
         && request.resource.data.enrollCount == 0);
-      allow update: if isGlobalAdmin() || (isAuth()
-        && resource.data.authorId == uid()
+      allow update: if isGlobalAdmin() || (uniTeaches(resource.data)
         && resource.data.status != 'pending'
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
              'title', 'subtitle', 'description', 'category', 'authorBio', 'authorLinks', 'outcomes',
@@ -532,8 +535,8 @@ service cloud.firestore {
         allow read: if resource.data.preview == true
           || (uniEnrolled(courseId) && (uniCourse(courseId).get('pacing', 'self') != 'live'
               || lessonId in uniCourse(courseId).get('openLessons', [])))
-          || (isAuth() && (uniCourse(courseId).authorId == uid() || isGlobalAdmin()));
-        allow write: if isAuth() && (uniCourse(courseId).authorId == uid() || isGlobalAdmin());
+          || ((uniTeaches(uniCourse(courseId)) || isGlobalAdmin()));
+        allow write: if (uniTeaches(uniCourse(courseId)) || isGlobalAdmin());
       }
     }
 
@@ -587,7 +590,7 @@ service cloud.firestore {
           && d.get('answers', {}) is map && d.get('answers', {}).size() <= 50;
       }
       allow read: if isAuth() && (subId.split('_')[0] == uid() || resource.data.userId == uid()
-        || uniCourse(resource.data.courseId).authorId == uid() || isGlobalAdmin());
+        || uniTeaches(uniCourse(resource.data.courseId)) || isGlobalAdmin());
       allow create: if isAuth() && subAnswerOk()
         && !request.resource.data.keys().hasAny(subFeedbackKeys());
       allow update: if isAuth() && resource.data.userId == uid() && subAnswerOk()
@@ -595,7 +598,7 @@ service cloud.firestore {
         && !request.resource.data.diff(resource.data).affectedKeys().hasAny(subFeedbackKeys());
       // Teacher feedback: only the feedback fields change, stamped with who wrote it and the server clock.
       allow update: if isAuth()
-        && (uniCourse(resource.data.courseId).authorId == uid() || isGlobalAdmin())
+        && (uniTeaches(uniCourse(resource.data.courseId)) || isGlobalAdmin())
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(subFeedbackKeys())
         && request.resource.data.get('feedback', '') is string && request.resource.data.get('feedback', '').size() <= 5000
         && request.resource.data.get('reviewed', false) is bool
@@ -616,10 +619,10 @@ service cloud.firestore {
     // Class chat: enrolled learners and the course's teachers talk; own messages only; teachers can remove any.
     match /uniChat/{courseId}/messages/{mid} {
       function inClass() {
-        return uniEnrolled(courseId) || isGlobalAdmin() || (isAuth() && uniCourse(courseId).authorId == uid());
+        return uniEnrolled(courseId) || isGlobalAdmin() || uniTeaches(uniCourse(courseId));
       }
       function isTeacher() {
-        return isGlobalAdmin() || (isAuth() && uniCourse(courseId).authorId == uid());
+        return isGlobalAdmin() || uniTeaches(uniCourse(courseId));
       }
       allow read: if inClass();
       allow create: if inClass() && request.resource.data.uid == uid()
@@ -631,9 +634,9 @@ service cloud.firestore {
 
     match /uniLive/{courseId} {
       allow read: if uniEnrolled(courseId) || isGlobalAdmin()
-        || (isAuth() && uniCourse(courseId).authorId == uid());
+        || uniTeaches(uniCourse(courseId));
       function liveTeacher() {
-        return isGlobalAdmin() || (isAuth() && uniCourse(courseId).authorId == uid());
+        return isGlobalAdmin() || uniTeaches(uniCourse(courseId));
       }
       allow create, delete: if liveTeacher();
       // Moving the class (lesson or slide) must carry a fresh stamp. Pages from before that stamp existed
@@ -647,20 +650,20 @@ service cloud.firestore {
       // Live quiz answers: everyone in the class can see how others answered; one answer each.
       match /answers/{aid} {
         allow read: if uniEnrolled(courseId) || isGlobalAdmin()
-          || (isAuth() && uniCourse(courseId).authorId == uid());
+          || uniTeaches(uniCourse(courseId));
         allow create: if (uniEnrolled(courseId) || isGlobalAdmin()) && request.resource.data.uid == uid()
           && aid == request.resource.data.qid + '__' + uid();
-        allow delete: if isGlobalAdmin() || (isAuth() && uniCourse(courseId).authorId == uid());
+        allow delete: if isGlobalAdmin() || uniTeaches(uniCourse(courseId));
       }
     }
 
     // Live-class attendance: learners record their own presence (heartbeat); teachers read.
     match /uniAttendance/{aid} {
       allow read: if isAuth() && (resource.data.uid == uid() || isGlobalAdmin()
-        || uniCourse(resource.data.courseId).authorId == uid());
+        || uniTeaches(uniCourse(resource.data.courseId)));
       allow create, update: if isAuth() && request.resource.data.uid == uid()
         && (uniEnrolled(request.resource.data.courseId) || isGlobalAdmin()
-            || uniCourse(request.resource.data.courseId).authorId == uid())
+            || uniTeaches(uniCourse(request.resource.data.courseId)))
         && aid == request.resource.data.courseId + '_' + request.resource.data.sessionId + '_' + uid();
     }
 
