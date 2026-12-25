@@ -693,6 +693,8 @@ service cloud.firestore {
     match /uniAccessCodes/{code} { allow read, write: if isGlobalAdmin(); }
     // Free access for one named person (by email). Read and claimed only by the server.
     match /uniGrants/{grantId} { allow read, write: if isGlobalAdmin(); }
+    // Clickable transcripts: the public YouTube captions of course videos, saved by an admin script.
+    match /uniTranscripts/{vid} { allow read: if true; }
     // "Save for later": one doc per learner and course ({uid}_{courseId}).
     match /uniSaved/{sid} {
       allow read, delete: if isAuth() && resource.data.userId == uid();
