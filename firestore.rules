@@ -507,7 +507,7 @@ service cloud.firestore {
     }
 
     match /uniCourses/{courseId} {
-      allow read: if resource.data.status in ['published', 'coming_soon']
+      allow read: if resource.data.status in ['published', 'coming_soon', 'preview']
         || (isAuth() && (resource.data.authorId == uid() || isGlobalAdmin()));
       allow create: if isGlobalAdmin() || (exists(/databases/$(database)/documents/uniTeachers/$(uid())) && isApprovedTeacher()
         && request.resource.data.authorId == uid()
