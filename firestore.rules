@@ -693,6 +693,11 @@ service cloud.firestore {
     match /uniAccessCodes/{code} { allow read, write: if isGlobalAdmin(); }
     // Free access for one named person (by email). Read and claimed only by the server.
     match /uniGrants/{grantId} { allow read, write: if isGlobalAdmin(); }
+    // Problems learners report on a lesson ("Report a problem"); created by the University server only.
+    match /uniReports/{rid} {
+      allow read: if isGlobalAdmin();
+      allow update: if isGlobalAdmin() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'fixedAt']);
+    }
     // A National Leader asks for a free University place for a member of their own nation.
     // The global admin approves it in University admin (which then gives the member free access).
     match /uniAccessRequests/{reqId} {
