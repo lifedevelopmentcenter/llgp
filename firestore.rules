@@ -695,7 +695,7 @@ service cloud.firestore {
     match /uniGrants/{grantId} { allow read, write: if isGlobalAdmin(); }
     // "Save for later": one doc per learner and course ({uid}_{courseId}).
     match /uniSaved/{sid} {
-      allow read, delete: if isAuth() && sid.split('_')[0] == uid();
+      allow read, delete: if isAuth() && resource.data.userId == uid();
       allow create: if isAuth() && sid == uid() + '_' + request.resource.data.courseId
         && request.resource.data.userId == uid()
         && request.resource.data.keys().hasOnly(['userId', 'courseId', 'savedAt']);
