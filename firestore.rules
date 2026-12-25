@@ -522,7 +522,7 @@ service cloud.firestore {
       allow update: if isGlobalAdmin() || (uniTeaches(resource.data)
         && resource.data.status != 'pending'
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
-             'title', 'subtitle', 'description', 'category', 'authorBio', 'authorLinks', 'outcomes',
+             'title', 'subtitle', 'description', 'category', 'authorBio', 'authorLinks', 'skills', 'outcomes',
              'priceCents', 'outline', 'lessonCount', 'status', 'updatedAt', 'openLessons', 'pacing', 'listenCode',
              'format', 'schedule', 'requirements'])
         && (request.resource.data.status == resource.data.status
@@ -693,6 +693,18 @@ service cloud.firestore {
     match /uniAccessCodes/{code} { allow read, write: if isGlobalAdmin(); }
     // Free access for one named person (by email). Read and claimed only by the server.
     match /uniGrants/{grantId} { allow read, write: if isGlobalAdmin(); }
+    // "Save for later": one doc per learner and course ({uid}_{courseId}).
+    match /uniSaved/{sid} {
+      allow read, delete: if isAuth() && sid.split('_')[0] == uid();
+      allow create: if isAuth() && sid == uid() + '_' + request.resource.data.courseId
+        && request.resource.data.userId == uid()
+        && request.resource.data.keys().hasOnly(['userId', 'courseId', 'savedAt']);
+    }
+    // A learner's weekly goal (lessons a week) and this week's count.
+    match /uniGoals/{gid} {
+      allow read, write: if isAuth() && gid == uid()
+        && (request.resource == null || request.resource.data.keys().hasOnly(['perWeek', 'week', 'count', 'updatedAt']));
+    }
     // Problems learners report on a lesson ("Report a problem"); created by the University server only.
     match /uniReports/{rid} {
       allow read: if isGlobalAdmin();
