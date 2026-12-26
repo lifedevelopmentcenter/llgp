@@ -317,8 +317,8 @@ export default function LivePage() {
         </section>
       )}
 
-      {/* Archive: past Leading Lights broadcasts */}
-      <BroadcastArchive />
+      {/* Archive: the latest broadcast plays at the top until something is live */}
+      <BroadcastArchive hero={!yt.live && liveNow.length === 0} />
 
       {/* Scheduled Section */}
       {scheduled.length > 0 && (
@@ -664,13 +664,17 @@ function YouTubeLiveNow({ videoId, title }: { videoId: string; title: string | n
   );
 }
 
-function BroadcastArchive() {
-  const [playing, setPlaying] = useState<string | null>(null);
+function BroadcastArchive({ hero }: { hero: boolean }) {
+  const [picked, setPicked] = useState<string | null>(null);
   const a = FREETOWN_ARCHIVE;
+  const latest = a.videos[a.videos.length - 1].id;
+  // Nothing live: the latest broadcast waits at the top. Something live: the player opens only when a video is picked.
+  const playing = picked ?? (hero ? latest : null);
+  const setPlaying = setPicked;
   return (
     <section className="space-y-3">
       <div>
-        <h2 className="text-sm font-black text-slate-900 uppercase tracking-wider">Archive</h2>
+        <h2 className="text-sm font-black text-slate-900 uppercase tracking-wider">{hero && !picked ? "Latest broadcast" : "Archive"}</h2>
         <p className="text-sm text-slate-500 mt-0.5">{a.title} · {a.place}</p>
       </div>
       {playing && (
@@ -678,7 +682,7 @@ function BroadcastArchive() {
           <div className="relative w-full" style={{ paddingTop: "56.25%" }}>
             <iframe
               className="absolute inset-0 h-full w-full"
-              src={`https://www.youtube.com/embed/${playing}?autoplay=1&rel=0`}
+              src={`https://www.youtube.com/embed/${playing}?rel=0${picked ? "&autoplay=1" : ""}`}
               title={a.videos.find((v) => v.id === playing)?.title ?? a.title}
               allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
               allowFullScreen
@@ -686,7 +690,7 @@ function BroadcastArchive() {
           </div>
           <div className="p-3 flex items-center justify-between">
             <p className="text-sm font-semibold text-slate-900">{a.videos.find((v) => v.id === playing)?.title}</p>
-            <button onClick={() => setPlaying(null)} className="text-xs font-semibold text-slate-500 hover:text-slate-800">Close</button>
+            {picked && <button onClick={() => setPlaying(null)} className="text-xs font-semibold text-slate-500 hover:text-slate-800">{hero ? "Back to latest" : "Close"}</button>}
           </div>
         </div>
       )}

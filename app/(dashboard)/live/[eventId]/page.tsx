@@ -301,6 +301,15 @@ function VideoEmbed({ event }: { event: LiveEvent }) {
     // meet.jit.si ends calls embedded in other sites after 5 minutes, so the
     // call opens on meet.jit.si itself, where it has no time limit.
     const roomName = event.roomName || `llgp-${event.id}`;
+    if (!event.isLive && !event.isScheduled) {
+      return (
+        <div className="aspect-video flex flex-col items-center justify-center gap-3 p-8 text-center">
+          <Video className="w-10 h-10 text-slate-500" />
+          <p className="text-white font-bold text-lg">{event.title}</p>
+          <p className="text-sm text-slate-400">This meeting has ended.</p>
+        </div>
+      );
+    }
     return (
       <div className="aspect-video flex flex-col items-center justify-center gap-4 p-8 text-center">
         <div className="w-14 h-14 rounded-full bg-slate-800 flex items-center justify-center">
