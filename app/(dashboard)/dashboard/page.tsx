@@ -5,7 +5,7 @@ import Link from "next/link";
 import {
   collection, query, where, orderBy, limit, onSnapshot,
   addDoc, serverTimestamp, doc, setDoc, getDocs, Timestamp,
-  deleteDoc, increment, updateDoc, getDoc,
+  deleteDoc, increment, updateDoc, getDoc, getCountFromServer,
 } from "firebase/firestore";
 import { ref, uploadBytes, getDownloadURL } from "firebase/storage";
 import { ref as dbRef, onValue } from "firebase/database";
@@ -22,6 +22,7 @@ import { Radio, Plus, Globe, MessageSquare, Check, ChevronRight, X, Image, Link2
 import { WelcomeBand, JourneyCard } from "@/components/dashboard/WelcomeBand";
 import { MyLearning } from "@/components/university/MyLearning";
 import { HomeLive } from "@/components/live/HomeLive";
+import { PulseProvider, WhatsNew, NewFromPastorLan, NetworkPulse } from "@/components/dashboard/HomePulse";
 import { SPOTLIGHT_DESC_MAX, shortDesc } from "@/lib/spotlight";
 import { UniversityCatalogue } from "@/components/university/UniversityCatalogue";
 import toast from "react-hot-toast";
@@ -134,6 +135,17 @@ function SpotlightPictureUpload({ onUploaded }: { onUploaded: (url: string) => v
       </button>
     </>
   );
+}
+
+function siteName(url: string) {
+  try {
+    const u = new URL(url);
+    const h = u.hostname.replace(/^www\./, "");
+    if (/youtube\.com$|youtu\.be$/.test(h)) return "YouTube" + (u.pathname.startsWith("/@") ? " · " + u.pathname.slice(1).split("/")[0] : "");
+    if (/facebook\.com$/.test(h)) return "Facebook";
+    if (/instagram\.com$/.test(h)) return "Instagram";
+    return h;
+  } catch { return url; }
 }
 
 // ── Featured Initiatives Carousel ─────────────────────────
@@ -298,10 +310,8 @@ function FeaturedCarousel({ spotlights, onSubmit, currentUserId, isAdmin, onEdit
             </a>
             {/* Card footer */}
             <div className="bg-white p-3 flex items-center gap-2.5">
-              <Avatar name={s.personName} photoURL={s.personPhoto} size="xs" />
               <div className="flex-1 min-w-0">
-                <p className="text-xs font-bold text-slate-900 truncate">{s.personName}</p>
-                {s.nationName && <p className="text-[10px] text-slate-400 truncate">{s.nationName}</p>}
+                <p className="text-xs font-bold text-[#8b2635] truncate">{siteName(s.url)}</p>
                 {s.description && <p className="mt-0.5 text-[11px] leading-snug text-slate-500 line-clamp-2">{shortDesc(s.description)}</p>}
               </div>
             </div>
@@ -314,7 +324,7 @@ function FeaturedCarousel({ spotlights, onSubmit, currentUserId, isAdmin, onEdit
 
 // ── Active Members Strip ───────────────────────────────────
 
-function MembersStrip({ members, onlineIds }: { members: UserProfile[]; onlineIds: Set<string> }) {
+function MembersStrip({ members, onlineIds, compact }: { members: UserProfile[]; onlineIds: Set<string>; compact?: boolean }) {
   if (members.length === 0) return null;
   // Sort: online members first
   const sorted = [...members].sort((a, b) => {
@@ -330,9 +340,9 @@ function MembersStrip({ members, onlineIds }: { members: UserProfile[]; onlineId
         </p>
         <Link href="/community/directory" className="text-xs text-indigo-600 font-semibold hover:underline">See all →</Link>
       </div>
-      <div className="overflow-x-auto no-scrollbar">
-        <div className="flex gap-4 pb-1">
-          {sorted.map(m => (
+      <div className={compact ? "" : "overflow-x-auto no-scrollbar"}>
+        <div className={compact ? "grid grid-cols-4 gap-3" : "flex gap-4 pb-1"}>
+          {(compact ? sorted.slice(0, 12) : sorted).map(m => (
             <Link key={m.id} href={`/profile/${m.id}`}
               className="flex-shrink-0 flex flex-col items-center gap-1.5 hover:opacity-80 transition-opacity">
               <div className="relative">
@@ -361,6 +371,19 @@ function StoriesStrip({
   onAdd: () => void;
   onView: (s: Story) => void;
 }) {
+  if (stories.length === 0) {
+    return (
+      <button onClick={onAdd} className="w-full flex items-center gap-3 rounded-2xl border border-slate-100 bg-white px-4 py-3 shadow-sm hover:shadow-md transition-shadow text-left">
+        <span className="w-11 h-11 rounded-full bg-gradient-to-br from-[#8b2635] to-[#c9a24b] flex items-center justify-center ring-2 ring-white shadow-md flex-shrink-0">
+          <Plus className="w-5 h-5 text-white" />
+        </span>
+        <span className="min-w-0">
+          <span className="block text-sm font-bold text-slate-900">Share a story</span>
+          <span className="block text-xs text-slate-500">A photo or a moment from your week. It stays up for 24 hours.</span>
+        </span>
+      </button>
+    );
+  }
   return (
     <div className="bg-white rounded-2xl border border-slate-100 shadow-sm p-4">
       <div className="overflow-x-auto no-scrollbar">
@@ -449,6 +472,11 @@ export default function DashboardPage() {
   // Panels
   const [announcements, setAnnouncements] = useState<Announcement[]>([]);
   const [activeMembers, setActiveMembers] = useState<UserProfile[]>([]);
+  const [memberCount, setMemberCount] = useState<number | null>(null);
+  useEffect(() => {
+    getCountFromServer(query(collection(db, COLLECTIONS.USERS), where("isActive", "==", true)))
+      .then(r => setMemberCount(r.data().count)).catch(() => {});
+  }, []);
   const [onlineIds, setOnlineIds] = useState<Set<string>>(new Set());
   const [liveEvents, setLiveEvents] = useState<LiveEvent[]>([]);
   const [spotlights, setSpotlights] = useState<Spotlight[]>([]);
@@ -784,6 +812,7 @@ export default function DashboardPage() {
   // ── Render ──────────────────────────────────────────────
 
   return (
+    <PulseProvider>
     <div className="animate-fade-in pb-10">
       <div className="flex gap-6 items-start max-w-5xl mx-auto">
 
@@ -798,12 +827,15 @@ export default function DashboardPage() {
           {/* Live (YouTube or platform), else the latest broadcast */}
           <HomeLive platformLive={liveEvents.length > 0 ? <LiveEventsCarousel events={liveEvents} /> : null} />
 
+          {/* Fresh, gathered automatically: new courses, videos, projects, live classes */}
+          <WhatsNew spotlights={spotlights} />
+
           <MyLearning uid={profile?.id} />
 
           <UniversityCatalogue variant="new" card />
 
-          {/* 2. Active members strip */}
-          <MembersStrip members={activeMembers} onlineIds={onlineIds} />
+          {/* Newest uploads on youtube.com/@PastorLan */}
+          <NewFromPastorLan />
 
           {/* 4. Post composer */}
           <div className="card p-4">
@@ -920,7 +952,9 @@ export default function DashboardPage() {
         </div>
 
         {/* ── Right panel (desktop only) ── */}
-        <div className="hidden lg:block w-72 flex-shrink-0 space-y-4 sticky top-24">
+        <div className="hidden lg:block w-72 flex-shrink-0 space-y-4">
+          <NetworkPulse members={memberCount} online={onlineIds.size} />
+
           {/* Announcements */}
           {announcements.length > 0 && (
             <div className="card p-4">
@@ -939,7 +973,9 @@ export default function DashboardPage() {
             </div>
           )}
 
-          {/* Quick links */}
+          {/* Members, online first */}
+          <MembersStrip members={activeMembers} onlineIds={onlineIds} compact />
+
           <JourneyCard />
 
           <div className="card p-4">
@@ -1220,6 +1256,7 @@ export default function DashboardPage() {
         </div>
       )}
     </div>
+    </PulseProvider>
   );
 }
 

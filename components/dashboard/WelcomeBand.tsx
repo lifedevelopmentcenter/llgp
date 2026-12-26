@@ -1,6 +1,7 @@
 import Image from "next/image";
 import { ArrowRight, BookOpen, Compass } from "lucide-react";
 import { UniversityLink } from "@/components/university/UniversityLink";
+import { WordForToday } from "@/components/dashboard/HomePulse";
 
 function greeting() {
   const h = new Date().getHours();
@@ -44,6 +45,7 @@ export function WelcomeBand({ firstName }: { firstName: string }) {
             <Compass className="w-4 h-4" /> My LAMP plan
           </a>
         </div>
+        <WordForToday />
       </div>
     </section>
   );
