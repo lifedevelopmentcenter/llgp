@@ -17,6 +17,9 @@ import { PageLoader } from "@/components/ui/Spinner";
 import { Avatar } from "@/components/ui/Avatar";
 import toast from "react-hot-toast";
 import type { Event } from "@/lib/types";
+import { useWeekends, isOpen, localToday } from "@/components/events/useWeekends";
+import { WeekendCard } from "@/components/events/WeekendCard";
+import { PhotoAlbums } from "@/components/events/PhotoAlbums";
 
 const EVENT_RSVPS = "eventRsvps";
 const LEADER_ROLES = ["global_admin", "national_leader", "city_leader", "hub_leader"];
@@ -48,6 +51,7 @@ export default function EventsPage() {
   const [events, setEvents] = useState<Event[]>([]);
   const [loading, setLoading] = useState(true);
   const [tab, setTab] = useState<"upcoming" | "past">("upcoming");
+  const ll = useWeekends();
   const [modalOpen, setModalOpen] = useState(false);
   const [saving, setSaving] = useState(false);
   const [rsvped, setRsvped] = useState<Set<string>>(new Set());
@@ -212,6 +216,12 @@ export default function EventsPage() {
   });
   const past = events.filter(e => !upcoming.includes(e));
   const displayed = tab === "upcoming" ? upcoming : past;
+  // Purpose Experience Weekends come from the website (theleadinglights.org) and close themselves after their last day.
+  const today = localToday();
+  const wkUp = (ll?.weekends ?? []).filter(w => isOpen(w, today));
+  const wkPast = (ll?.weekends ?? []).filter(w => !isOpen(w, today)).reverse();
+  const wkShown = tab === "upcoming" ? wkUp : wkPast;
+  const upCount = upcoming.length + wkUp.length;
 
   return (
     <div className="max-w-2xl mx-auto space-y-4 animate-fade-in">
@@ -220,7 +230,7 @@ export default function EventsPage() {
         <div>
           <p className="eyebrow mb-1">Gather</p>
           <h1 className="page-title">Events</h1>
-          <p className="text-sm text-slate-400 mt-0.5">{upcoming.length} upcoming event{upcoming.length !== 1 ? "s" : ""}</p>
+          <p className="text-sm text-slate-400 mt-0.5">{upCount} upcoming event{upCount !== 1 ? "s" : ""}</p>
         </div>
         {isLeader && (
           <Button onClick={() => setModalOpen(true)}>
@@ -234,16 +244,22 @@ export default function EventsPage() {
       <div className="flex gap-1 bg-white rounded-2xl border border-slate-100 p-1 shadow-sm">
         {(["upcoming", "past"] as const).map(t => (
           <button key={t} onClick={() => setTab(t)} className={`flex-1 py-2 px-3 rounded-xl text-sm font-semibold capitalize transition-all duration-150 ${tab === t ? "bg-indigo-600 text-white shadow-sm" : "text-slate-500 hover:text-slate-800"}`}>
-            {t === "upcoming" ? `Upcoming (${upcoming.length})` : `Past (${past.length})`}
+            {t === "upcoming" ? `Upcoming (${upCount})` : `Past (${past.length + wkPast.length})`}
           </button>
         ))}
       </div>
 
-      {displayed.length === 0 ? (
+      {wkShown.length > 0 && (
+        <div className="space-y-3">
+          {wkShown.map(w => <WeekendCard key={`${w.city}-${w.date}`} w={w} open={tab === "upcoming"} />)}
+        </div>
+      )}
+
+      {displayed.length === 0 ? (wkShown.length > 0 ? null :
         <EmptyState
           icon={<Calendar className="w-6 h-6" />}
-          title={tab === "upcoming" ? "No upcoming events" : "No past events"}
-          description={tab === "upcoming" ? "Events will appear here once published." : ""}
+          title={tab === "upcoming" ? "No upcoming events yet" : "No past events"}
+          description={tab === "upcoming" ? "2027 Purpose Experience Weekend dates are coming soon. Meanwhile, see the photos from this year's weekends below." : ""}
           action={isLeader && tab === "upcoming" ? <Button onClick={() => setModalOpen(true)}><Plus className="w-4 h-4" />Create Event</Button> : undefined}
         />
       ) : (
@@ -351,6 +367,8 @@ export default function EventsPage() {
           })}
         </div>
       )}
+
+      {ll && <PhotoAlbums albums={ll.albums} photosPage={ll.photosPage} />}
 
       {/* Create Event Modal */}
       <Modal open={modalOpen} onClose={() => setModalOpen(false)} title="Create Event" size="md">

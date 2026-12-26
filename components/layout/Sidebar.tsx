@@ -8,7 +8,7 @@ import {
   Settings,
   ChevronDown, ChevronRight, LogOut, X,
   Calendar, Radio, Search, Film, Heart, BarChart2, Bell, UserPlus, Edit3,
-  ClipboardList, ListChecks, Rocket, Globe, ArrowUpRight,
+  ClipboardList, ListChecks, Rocket, Globe, ArrowUpRight, Images,
 } from "lucide-react";
 import { Logo } from "@/components/ui/Logo";
 import { cn } from "@/lib/utils";
@@ -118,6 +118,12 @@ const navItems: NavItem[] = [
   {
     label: "Events", href: "/events",
     icon: <Calendar className="w-[18px] h-[18px]" />,
+    roles: ALL_MEMBER_ROLES,
+    section: "learn",
+  },
+  {
+    label: "Photos", href: "/photos",
+    icon: <Images className="w-[18px] h-[18px]" />,
     roles: ALL_MEMBER_ROLES,
     section: "learn",
   },
