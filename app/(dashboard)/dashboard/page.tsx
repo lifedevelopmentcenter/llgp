@@ -790,6 +790,9 @@ export default function DashboardPage() {
         {/* ── Center column ── */}
         <div className="flex-1 min-w-0 space-y-4">
 
+          {/* Stories first */}
+          <StoriesStrip stories={stories} onAdd={() => setCreateStoryOpen(true)} onView={setViewingStory} />
+
           <WelcomeBand firstName={firstName} />
 
           {/* Live (YouTube or platform), else the latest broadcast */}
@@ -798,9 +801,6 @@ export default function DashboardPage() {
           <MyLearning uid={profile?.id} />
 
           <UniversityCatalogue variant="new" card />
-
-          {/* 1. Stories strip */}
-          <StoriesStrip stories={stories} onAdd={() => setCreateStoryOpen(true)} onView={setViewingStory} />
 
           {/* 2. Active members strip */}
           <MembersStrip members={activeMembers} onlineIds={onlineIds} />
