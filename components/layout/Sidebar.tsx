@@ -8,7 +8,7 @@ import {
   Settings,
   ChevronDown, ChevronRight, LogOut, X,
   Calendar, Radio, Search, Film, Heart, BarChart2, Bell, UserPlus, Edit3,
-  ClipboardList, ListChecks, Rocket,
+  ClipboardList, ListChecks, Rocket, Globe, ArrowUpRight,
 } from "lucide-react";
 import { Logo } from "@/components/ui/Logo";
 import { cn } from "@/lib/utils";
@@ -340,6 +340,21 @@ export function Sidebar({ mobile, onClose }: SidebarProps) {
           </div>
         ))}
       </nav>
+
+      {/* Main Leading Lights website */}
+      <div className="px-3 pt-2 border-t border-white/[0.07]">
+        <a
+          href="https://theleadinglights.org"
+          target="_blank"
+          rel="noopener noreferrer"
+          onClick={onClose}
+          className="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium text-white/60 hover:bg-white/[0.06] hover:text-white transition-all"
+        >
+          <Globe className="w-[18px] h-[18px] text-gold-400" />
+          <span className="flex-1">theleadinglights.org</span>
+          <ArrowUpRight className="w-3.5 h-3.5 opacity-50" />
+        </a>
+      </div>
 
       {/* User block */}
       {profile && (

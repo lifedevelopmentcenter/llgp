@@ -761,10 +761,10 @@ export default function DashboardPage() {
         {/* ── Center column ── */}
         <div className="flex-1 min-w-0 space-y-4">
 
-          {/* Top: live (YouTube or platform), else the latest broadcast */}
-          <HomeLive platformLive={liveEvents.length > 0 ? <LiveEventsCarousel events={liveEvents} /> : null} />
-
           <WelcomeBand firstName={firstName} />
+
+          {/* Live (YouTube or platform), else the latest broadcast */}
+          <HomeLive platformLive={liveEvents.length > 0 ? <LiveEventsCarousel events={liveEvents} /> : null} />
 
           <MyLearning uid={profile?.id} />
 
