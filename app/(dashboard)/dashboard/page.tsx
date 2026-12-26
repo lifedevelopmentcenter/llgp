@@ -105,6 +105,36 @@ function LiveEventsCarousel({ events }: { events: LiveEvent[] }) {
   );
 }
 
+// ── Upload a picture for a Featured card ──────────────────
+// Facebook, Instagram and many sites block their pictures from showing elsewhere,
+// so the picture can be uploaded here instead.
+function SpotlightPictureUpload({ onUploaded }: { onUploaded: (url: string) => void }) {
+  const [busy, setBusy] = useState(false);
+  const input = useRef<HTMLInputElement>(null);
+  const pick = async (file: File | undefined) => {
+    if (!file) return;
+    if (!file.type.startsWith("image/")) { toast.error("Please choose a picture."); return; }
+    if (file.size > 5 * 1024 * 1024) { toast.error("That picture is over 5 MB."); return; }
+    setBusy(true);
+    try {
+      const r = ref(storage, `spotlights/${Date.now()}-${Math.random().toString(36).slice(2, 8)}/thumbnail`);
+      await uploadBytes(r, file, { contentType: file.type });
+      onUploaded(await getDownloadURL(r));
+      toast.success("Picture added.");
+    } catch { toast.error("Couldn't upload that picture."); }
+    finally { setBusy(false); if (input.current) input.current.value = ""; }
+  };
+  return (
+    <>
+      <input ref={input} type="file" accept="image/*" className="hidden" onChange={e => pick(e.target.files?.[0])} />
+      <button type="button" onClick={() => input.current?.click()} disabled={busy}
+        className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-60">
+        <ImageIcon className="w-4 h-4 text-gold-600" />{busy ? "Uploading…" : "Upload a picture"}
+      </button>
+    </>
+  );
+}
+
 // ── Featured Initiatives Carousel ─────────────────────────
 
 const GRADIENT_FALLBACKS = [
@@ -969,17 +999,21 @@ export default function DashboardPage() {
               value={editForm.title} onChange={e => setEditForm(f => ({ ...f, title: e.target.value }))} />
           </div>
           <div>
-            <label className="block text-sm font-semibold text-slate-700 mb-1.5">Thumbnail URL <span className="font-normal text-slate-400">(auto-filled or paste your own)</span></label>
+            <label className="block text-sm font-semibold text-slate-700 mb-1.5">Picture <span className="font-normal text-slate-400">(auto-filled, uploaded, or a picture link)</span></label>
             <input className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
               value={editForm.thumbnailUrl} onChange={e => setEditForm(f => ({ ...f, thumbnailUrl: e.target.value }))}
               placeholder="https://example.com/image.jpg" type="url" />
+            <div className="mt-2 flex items-center gap-3">
+              <SpotlightPictureUpload onUploaded={url => setEditForm(f => ({ ...f, thumbnailUrl: url }))} />
+              <span className="text-xs text-slate-400">Facebook and Instagram links don&apos;t share their pictures. Upload one.</span>
+            </div>
           </div>
           {editForm.thumbnailUrl && (
             <div className="w-full h-36 rounded-xl overflow-hidden bg-slate-100 flex items-center justify-center">
               <img src={editForm.thumbnailUrl} alt="preview" className="w-full h-full object-cover"
                 onError={e => {
                   e.currentTarget.style.display = "none";
-                  e.currentTarget.parentElement!.innerHTML = '<span class="text-xs text-slate-400 p-3 text-center">Image blocked by source site — URL saved, will show on card</span>';
+                  e.currentTarget.parentElement!.innerHTML = '<span class="text-xs text-slate-400 p-3 text-center">That link isn&apos;t a picture, or its site blocks it. Upload a picture instead.</span>';
                 }} />
             </div>
           )}
@@ -1037,7 +1071,7 @@ export default function DashboardPage() {
             />
           </div>
           <div>
-            <label className="block text-sm font-semibold text-slate-700 mb-1.5">Thumbnail URL <span className="font-normal text-slate-400">(auto-filled or paste your own)</span></label>
+            <label className="block text-sm font-semibold text-slate-700 mb-1.5">Picture <span className="font-normal text-slate-400">(auto-filled, uploaded, or a picture link)</span></label>
             <input
               className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
               value={spotlightForm.thumbnailUrl}
@@ -1045,6 +1079,10 @@ export default function DashboardPage() {
               placeholder="https://example.com/image.jpg"
               type="url"
             />
+            <div className="mt-2 flex items-center gap-3">
+              <SpotlightPictureUpload onUploaded={url => setSpotlightForm(f => ({ ...f, thumbnailUrl: url }))} />
+              <span className="text-xs text-slate-400">Facebook and Instagram links don&apos;t share their pictures. Upload one.</span>
+            </div>
           </div>
           {spotlightForm.thumbnailUrl && (
             <div className="w-full h-36 rounded-xl overflow-hidden bg-slate-100 flex items-center justify-center">
@@ -1052,7 +1090,7 @@ export default function DashboardPage() {
                 className="w-full h-full object-cover"
                 onError={e => {
                   e.currentTarget.style.display = "none";
-                  e.currentTarget.parentElement!.innerHTML = '<span class="text-xs text-slate-400">Image blocked by source site — URL saved, will show on card</span>';
+                  e.currentTarget.parentElement!.innerHTML = '<span class="text-xs text-slate-400">That link isn&apos;t a picture, or its site blocks it. Upload a picture instead.</span>';
                 }} />
             </div>
           )}
