@@ -21,6 +21,7 @@ import type { Comment, Post, Announcement, UserProfile, Story, LiveEvent, Spotli
 import { Radio, Plus, Globe, MessageSquare, Check, ChevronRight, X, Image, Link2, ChevronLeft, ExternalLink, Rocket, MoreHorizontal, Trash2, Image as ImageIcon, HandHeart, Sparkles, Lightbulb, CalendarDays, Film, Users, Globe2 } from "lucide-react";
 import { WelcomeBand, JourneyCard } from "@/components/dashboard/WelcomeBand";
 import { MyLearning } from "@/components/university/MyLearning";
+import { HomeLive } from "@/components/live/HomeLive";
 import { UniversityCatalogue } from "@/components/university/UniversityCatalogue";
 import toast from "react-hot-toast";
 
@@ -760,6 +761,9 @@ export default function DashboardPage() {
         {/* ── Center column ── */}
         <div className="flex-1 min-w-0 space-y-4">
 
+          {/* Top: live (YouTube or platform), else the latest broadcast */}
+          <HomeLive platformLive={liveEvents.length > 0 ? <LiveEventsCarousel events={liveEvents} /> : null} />
+
           <WelcomeBand firstName={firstName} />
 
           <MyLearning uid={profile?.id} />
@@ -771,9 +775,6 @@ export default function DashboardPage() {
 
           {/* 2. Active members strip */}
           <MembersStrip members={activeMembers} onlineIds={onlineIds} />
-
-          {/* 3. LIVE NOW carousel */}
-          <LiveEventsCarousel events={liveEvents} />
 
           {/* 4. Post composer */}
           <div className="card p-4">
