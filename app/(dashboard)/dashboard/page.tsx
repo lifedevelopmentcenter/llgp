@@ -831,9 +831,6 @@ export default function DashboardPage() {
           {/* Fresh, gathered automatically: new courses, videos, projects, live classes */}
           <WhatsNew />
 
-          {/* Today's devotional from BiblefyMe, changes every day */}
-          <BiblefyDevotional />
-
           <MyLearning uid={profile?.id} />
 
           <UniversityCatalogue variant="new" card />
@@ -881,6 +878,9 @@ export default function DashboardPage() {
             isAdmin={profile.role === "global_admin"}
             onEdit={openEdit}
           />
+
+          {/* Today's devotional from BiblefyMe, changes every day */}
+          <BiblefyDevotional />
 
           {/* 6. Feed tab switcher */}
           <div className="flex gap-2">
