@@ -820,25 +820,7 @@ export default function DashboardPage() {
         {/* ── Center column ── */}
         <div className="flex-1 min-w-0 space-y-4">
 
-          {/* Stories first */}
-          <StoriesStrip stories={stories} onAdd={() => setCreateStoryOpen(true)} onView={setViewingStory} />
-
-          <WelcomeBand firstName={firstName} />
-
-          {/* Live (YouTube or platform), else the latest broadcast */}
-          <HomeLive platformLive={liveEvents.length > 0 ? <LiveEventsCarousel events={liveEvents} /> : null} />
-
-          {/* Fresh, gathered automatically: new courses, videos, projects, live classes */}
-          <WhatsNew />
-
-          <MyLearning uid={profile?.id} />
-
-          <UniversityCatalogue variant="new" card />
-
-          {/* Newest uploads on youtube.com/@PastorLan */}
-          <NewFromPastorLan />
-
-          {/* 4. Post composer */}
+          {/* Post box first */}
           <div className="card p-4">
             <div className="flex items-center gap-3 mb-3">
               <Avatar name={profile.displayName} photoURL={profile.photoURL} size="sm" className="flex-shrink-0" />
@@ -869,6 +851,24 @@ export default function DashboardPage() {
               </button>
             </div>
           </div>
+
+          {/* Stories first */}
+          <StoriesStrip stories={stories} onAdd={() => setCreateStoryOpen(true)} onView={setViewingStory} />
+
+          <WelcomeBand firstName={firstName} />
+
+          {/* Live (YouTube or platform), else the latest broadcast */}
+          <HomeLive platformLive={liveEvents.length > 0 ? <LiveEventsCarousel events={liveEvents} /> : null} />
+
+          {/* Fresh, gathered automatically: new courses, videos, projects, live classes */}
+          <WhatsNew />
+
+          <MyLearning uid={profile?.id} />
+
+          <UniversityCatalogue variant="new" card />
+
+          {/* Newest uploads on youtube.com/@PastorLan */}
+          <NewFromPastorLan />
 
           {/* 5. Featured initiatives carousel */}
           <FeaturedCarousel
