@@ -1,8 +1,7 @@
 "use client";
 import React, { createContext, useContext, useEffect, useState } from "react";
 import Link from "next/link";
-import { Play, Sparkles, TrendingUp, Radio, BookOpen, ChevronRight, Users, GraduationCap, Globe2, Flame } from "lucide-react";
-import { UNIVERSITY } from "@/lib/university/link";
+import { Play, TrendingUp, Radio, BookOpen, ChevronRight, Users, GraduationCap, Globe2, Flame } from "lucide-react";
 import { UniversityLink } from "@/components/university/UniversityLink";
 
 /* ── Data: one cached call (/api/home-pulse), shared by every section ── */
@@ -93,47 +92,6 @@ export function WordForToday() {
   );
 }
 
-/* ── What's new: everything fresh, gathered automatically ── */
-
-type Item = { key: string; when: number; icon: React.ReactNode; tint: string; label: string; title: string; sub?: string | null; href: string; external?: boolean };
-
-export function WhatsNew() {
-  const pulse = usePulse();
-  if (!pulse) return null;
-  const now = pulse.now;
-  const items: Item[] = [];
-  for (const l of pulse.uni.liveNow) items.push({ key: `live-${l.courseId}`, when: now + 1, icon: <Radio className="w-4 h-4" />, tint: "bg-red-50 text-red-600", label: "Live class now", title: l.title, sub: l.by, href: `${UNIVERSITY}/courses/${l.courseId}`, external: true });
-  for (const c of pulse.uni.trending.slice(0, 2)) items.push({ key: `t-${c.id}`, when: now - DAY / 2, icon: <TrendingUp className="w-4 h-4" />, tint: "bg-emerald-50 text-emerald-700", label: `${c.joined} joined this fortnight`, title: c.title, sub: c.authorName, href: `${UNIVERSITY}/courses/${c.id}`, external: true });
-  const lw = pulse.uni.stats?.learnersThisWeek ?? 0;
-  if (lw > 0) items.push({ key: "learners", when: now - DAY / 3, icon: <Flame className="w-4 h-4" />, tint: "bg-orange-50 text-orange-600", label: "This week", title: `${lw} ${lw === 1 ? "person" : "people"} started a course`, sub: "Join them at the University", href: `${UNIVERSITY}/courses`, external: true });
-  const list = items.sort((a, b) => b.when - a.when).slice(0, 6);
-  if (list.length === 0) return null;
-  return (
-    <section className="card p-4 sm:p-5">
-      <div className="flex items-center gap-2">
-        <Sparkles className="w-4 h-4 text-gold-600" />
-        <p className="eyebrow">What&apos;s new</p>
-        <span className="ml-auto text-[11px] text-slate-400">Updates on its own</span>
-      </div>
-      <ul className="mt-3 divide-y divide-slate-100">
-        {list.map((i) => (
-          <li key={i.key}>
-            <a href={i.href} target={i.external ? "_blank" : undefined} rel="noopener noreferrer" className="group flex items-center gap-3 py-2.5">
-              <span className={`w-9 h-9 rounded-xl flex items-center justify-center flex-shrink-0 ${i.tint}`}>{i.icon}</span>
-              <span className="min-w-0 flex-1">
-                <span className="block text-[10px] font-bold uppercase tracking-[0.12em] text-slate-400">{i.label}{i.when <= now ? ` · ${ago(i.when, now)}` : ""}</span>
-                <span className="block truncate text-sm font-semibold text-slate-900 group-hover:text-[#8b2635]">{i.title}</span>
-                {i.sub && <span className="block truncate text-xs text-slate-500">{i.sub}</span>}
-              </span>
-              <ChevronRight className="w-4 h-4 text-slate-300 group-hover:text-slate-500 flex-shrink-0" />
-            </a>
-          </li>
-        ))}
-      </ul>
-    </section>
-  );
-}
-
 /* ── New from Pastor Lan: newest uploads on youtube.com/@PastorLan ── */
 
 export function NewFromPastorLan() {
@@ -215,6 +173,12 @@ export function NetworkPulse({ members, online }: { members: number | null; onli
           <Radio className="w-3.5 h-3.5" /> Live class now: {pulse.uni.liveNow[0].title}
         </UniversityLink>
       )}
+      {(pulse?.uni.trending ?? []).slice(0, 2).map((c) => (
+        <UniversityLink key={c.id} path={`/courses/${c.id}`} className="mt-3 flex items-start gap-2 rounded-xl bg-emerald-50 px-3 py-2 text-xs text-emerald-800 hover:bg-emerald-100 transition-colors">
+          <TrendingUp className="w-3.5 h-3.5 mt-0.5 flex-shrink-0" />
+          <span><span className="font-bold">Trending:</span> {c.title} <span className="text-emerald-700/80">· {c.joined} joined in two weeks</span></span>
+        </UniversityLink>
+      ))}
       <Link href="/community/directory" className="mt-3 flex items-center gap-1 text-xs font-semibold text-slate-600 hover:text-slate-900">
         <Globe2 className="w-3.5 h-3.5" /> Meet the members <ChevronRight className="w-3.5 h-3.5" />
       </Link>

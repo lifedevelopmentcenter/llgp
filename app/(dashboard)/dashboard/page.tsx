@@ -23,7 +23,7 @@ import { WelcomeBand, JourneyCard } from "@/components/dashboard/WelcomeBand";
 import { MyLearning } from "@/components/university/MyLearning";
 import { HomeLive } from "@/components/live/HomeLive";
 import { BiblefyDevotional } from "@/components/dashboard/BiblefyDevotional";
-import { PulseProvider, WhatsNew, NewFromPastorLan, NetworkPulse } from "@/components/dashboard/HomePulse";
+import { PulseProvider, NewFromPastorLan, NetworkPulse } from "@/components/dashboard/HomePulse";
 import { SPOTLIGHT_DESC_MAX, shortDesc } from "@/lib/spotlight";
 import { UniversityCatalogue } from "@/components/university/UniversityCatalogue";
 import toast from "react-hot-toast";
@@ -860,8 +860,8 @@ export default function DashboardPage() {
           {/* Live (YouTube or platform), else the latest broadcast */}
           <HomeLive platformLive={liveEvents.length > 0 ? <LiveEventsCarousel events={liveEvents} /> : null} />
 
-          {/* Fresh, gathered automatically: new courses, videos, projects, live classes */}
-          <WhatsNew />
+          {/* Network pulse: in the right column on desktop, here on phones */}
+          <div className="lg:hidden"><NetworkPulse members={memberCount} online={onlineIds.size} /></div>
 
           <MyLearning uid={profile?.id} />
 
