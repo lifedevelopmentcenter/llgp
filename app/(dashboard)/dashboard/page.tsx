@@ -495,17 +495,25 @@ export default function DashboardPage() {
 
   useEffect(() => {
     if (!profile) return;
-    const q = query(
-      collection(db, COLLECTIONS.POSTS),
-      where("scope", "==", "global"),
-      orderBy("createdAt", "desc"),
-      limit(20)
-    );
-    const unsub = onSnapshot(q, snap => {
-      setFeed(snap.docs.map(d => ({ id: d.id, ...d.data() } as Post)));
+    // Global posts for everyone, plus national / city posts from the member's own country and city.
+    const posts = collection(db, COLLECTIONS.POSTS);
+    const queries: Record<string, ReturnType<typeof query>> = {
+      global: query(posts, where("scope", "==", "global"), orderBy("createdAt", "desc"), limit(20)),
+    };
+    if (profile.nationId) queries.national = query(posts, where("scope", "==", "national"), where("nationId", "==", profile.nationId), orderBy("createdAt", "desc"), limit(20));
+    if (profile.cityId) queries.city = query(posts, where("scope", "==", "city"), where("cityId", "==", profile.cityId), orderBy("createdAt", "desc"), limit(20));
+    const parts: Record<string, Post[]> = {};
+    const merge = () => {
+      const all = Object.values(parts).flat();
+      all.sort((a, b) => ((b.createdAt as { toMillis?: () => number })?.toMillis?.() ?? Date.now()) - ((a.createdAt as { toMillis?: () => number })?.toMillis?.() ?? Date.now()));
+      setFeed(all.slice(0, 30));
       setFeedLoading(false);
-    }, () => { setFeedLoading(false); });
-    return unsub;
+    };
+    const unsubs = Object.entries(queries).map(([k, q]) => onSnapshot(q, snap => {
+      parts[k] = snap.docs.map(d => ({ id: d.id, ...(d.data() as object) } as Post));
+      merge();
+    }, () => { parts[k] = []; merge(); }));
+    return () => unsubs.forEach(u => u());
   }, [profile]);
 
   // ── Following feed ──────────────────────────────────────
@@ -522,10 +530,15 @@ export default function DashboardPage() {
         const ids = followsSnap.docs.map(d => d.data().followeeId as string).filter(Boolean);
         setFollowingCount(ids.length);
         if (ids.length === 0) { setFollowingFeed([]); setFollowingLoading(false); return; }
-        const postsSnap = await getDocs(
-          query(collection(db, COLLECTIONS.POSTS), where("authorId", "in", ids), orderBy("createdAt", "desc"), limit(20))
-        );
-        setFollowingFeed(postsSnap.docs.map(d => ({ id: d.id, ...d.data() } as Post)));
+        // Firestore takes at most 30 names per "in" query, so ask in batches of 30.
+        const batches: string[][] = [];
+        for (let i = 0; i < ids.length; i += 30) batches.push(ids.slice(i, i + 30));
+        const snaps = await Promise.all(batches.map(b => getDocs(
+          query(collection(db, COLLECTIONS.POSTS), where("authorId", "in", b), orderBy("createdAt", "desc"), limit(20))
+        )));
+        const all = snaps.flatMap(sn => sn.docs.map(d => ({ id: d.id, ...d.data() } as Post)));
+        all.sort((a, b) => ((b.createdAt as { toMillis?: () => number })?.toMillis?.() ?? 0) - ((a.createdAt as { toMillis?: () => number })?.toMillis?.() ?? 0));
+        setFollowingFeed(all.slice(0, 20));
       } catch (e) { console.error(e); }
       finally { setFollowingLoading(false); }
     };
