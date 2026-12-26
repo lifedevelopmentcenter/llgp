@@ -828,7 +828,7 @@ export default function DashboardPage() {
           <HomeLive platformLive={liveEvents.length > 0 ? <LiveEventsCarousel events={liveEvents} /> : null} />
 
           {/* Fresh, gathered automatically: new courses, videos, projects, live classes */}
-          <WhatsNew spotlights={spotlights} />
+          <WhatsNew />
 
           <MyLearning uid={profile?.id} />
 

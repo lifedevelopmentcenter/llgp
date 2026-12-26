@@ -1,10 +1,9 @@
 "use client";
 import React, { createContext, useContext, useEffect, useState } from "react";
 import Link from "next/link";
-import { Play, Sparkles, TrendingUp, Radio, BookOpen, Rocket, ChevronRight, Users, GraduationCap, Globe2, Flame } from "lucide-react";
+import { Play, Sparkles, TrendingUp, Radio, BookOpen, ChevronRight, Users, GraduationCap, Globe2, Flame } from "lucide-react";
 import { UNIVERSITY } from "@/lib/university/link";
 import { UniversityLink } from "@/components/university/UniversityLink";
-import type { Spotlight } from "@/lib/types";
 
 /* ── Data: one cached call (/api/home-pulse), shared by every section ── */
 
@@ -16,6 +15,7 @@ type Pulse = {
   uni: {
     stats: { courses: number; teachers: number; enrolments: number; learnersThisWeek: number } | null;
     newest: Course[]; trending: Course[]; liveNow: { courseId: string; title: string; by: string | null }[];
+    newTeachers?: { name: string; slug: string; since: number; courses: number }[];
   };
 };
 
@@ -97,17 +97,16 @@ export function WordForToday() {
 
 type Item = { key: string; when: number; icon: React.ReactNode; tint: string; label: string; title: string; sub?: string | null; href: string; external?: boolean };
 
-export function WhatsNew({ spotlights }: { spotlights: Spotlight[] }) {
+export function WhatsNew() {
   const pulse = usePulse();
   if (!pulse) return null;
   const now = pulse.now;
   const items: Item[] = [];
   for (const l of pulse.uni.liveNow) items.push({ key: `live-${l.courseId}`, when: now + 1, icon: <Radio className="w-4 h-4" />, tint: "bg-red-50 text-red-600", label: "Live class now", title: l.title, sub: l.by, href: `${UNIVERSITY}/courses/${l.courseId}`, external: true });
   for (const c of pulse.uni.trending.slice(0, 2)) items.push({ key: `t-${c.id}`, when: now - DAY / 2, icon: <TrendingUp className="w-4 h-4" />, tint: "bg-emerald-50 text-emerald-700", label: `${c.joined} joined this fortnight`, title: c.title, sub: c.authorName, href: `${UNIVERSITY}/courses/${c.id}`, external: true });
-  for (const s of spotlights) {
-    const t = (s.createdAt as { toMillis?: () => number } | undefined)?.toMillis?.() ?? 0;
-    if (now - t < 30 * DAY) items.push({ key: `s-${s.id}`, when: t, icon: <Rocket className="w-4 h-4" />, tint: "bg-indigo-50 text-indigo-600", label: "Featured project", title: s.title, sub: null, href: s.url, external: true });
-  }
+  for (const t of pulse.uni.newTeachers ?? []) items.push({ key: `f-${t.slug}`, when: t.since, icon: <GraduationCap className="w-4 h-4" />, tint: "bg-indigo-50 text-indigo-600", label: "New teacher", title: t.name, sub: `${t.courses} course${t.courses === 1 ? "" : "s"} at the University`, href: `${UNIVERSITY}/faculty/${t.slug}`, external: true });
+  const lw = pulse.uni.stats?.learnersThisWeek ?? 0;
+  if (lw > 0) items.push({ key: "learners", when: now - DAY / 3, icon: <Flame className="w-4 h-4" />, tint: "bg-orange-50 text-orange-600", label: "This week", title: `${lw} ${lw === 1 ? "person" : "people"} started a course`, sub: "Join them at the University", href: `${UNIVERSITY}/courses`, external: true });
   const list = items.sort((a, b) => b.when - a.when).slice(0, 6);
   if (list.length === 0) return null;
   return (
