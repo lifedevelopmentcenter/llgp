@@ -860,6 +860,15 @@ export default function DashboardPage() {
           {/* Live (YouTube or platform), else the latest broadcast */}
           <HomeLive platformLive={liveEvents.length > 0 ? <LiveEventsCarousel events={liveEvents} /> : null} />
 
+          {/* 5. Featured initiatives carousel */}
+          <FeaturedCarousel
+            spotlights={spotlights}
+            onSubmit={() => setSpotlightOpen(true)}
+            currentUserId={profile.id}
+            isAdmin={profile.role === "global_admin"}
+            onEdit={openEdit}
+          />
+
           {/* Network pulse: in the right column on desktop, here on phones */}
           <div className="lg:hidden"><NetworkPulse members={memberCount} online={onlineIds.size} /></div>
 
@@ -869,15 +878,6 @@ export default function DashboardPage() {
 
           {/* Newest uploads on youtube.com/@PastorLan */}
           <NewFromPastorLan />
-
-          {/* 5. Featured initiatives carousel */}
-          <FeaturedCarousel
-            spotlights={spotlights}
-            onSubmit={() => setSpotlightOpen(true)}
-            currentUserId={profile.id}
-            isAdmin={profile.role === "global_admin"}
-            onEdit={openEdit}
-          />
 
           {/* Today's devotional from BiblefyMe, changes every day */}
           <BiblefyDevotional />
