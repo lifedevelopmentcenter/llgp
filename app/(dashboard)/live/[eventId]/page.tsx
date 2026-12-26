@@ -255,8 +255,15 @@ export default function LiveEventPage({
 // ─────────────────────────────────────────────────────────────
 
 function VideoEmbed({ event }: { event: LiveEvent }) {
+  // A channel link (youtube.com/@PastorLan or …/live) has no video id: use the broadcast that is live now.
+  const [liveId, setLiveId] = useState<string | null>(null);
+  const channelLink = event.type === "youtube" && !!event.streamUrl && !getYouTubeId(event.streamUrl);
+  useEffect(() => {
+    if (!channelLink) return;
+    fetch("/api/youtube-live").then((r) => r.json()).then((d) => setLiveId(d.live ? d.videoId : null)).catch(() => {});
+  }, [channelLink]);
   if (event.type === "youtube") {
-    const videoId = event.streamUrl ? getYouTubeId(event.streamUrl) : null;
+    const videoId = (event.streamUrl ? getYouTubeId(event.streamUrl) : null) ?? liveId;
     if (videoId) {
       return (
         <iframe
@@ -291,21 +298,23 @@ function VideoEmbed({ event }: { event: LiveEvent }) {
   }
 
   if (event.type === "jitsi") {
+    // meet.jit.si ends calls embedded in other sites after 5 minutes, so the
+    // call opens on meet.jit.si itself, where it has no time limit.
     const roomName = event.roomName || `llgp-${event.id}`;
     return (
-      <div className="space-y-0">
-        <iframe
-          src={`https://meet.jit.si/${roomName}`}
-          className="w-full rounded-2xl"
-          style={{ height: "600px" }}
-          allow="camera; microphone; display-capture; fullscreen; autoplay"
-          title={event.title}
-        />
-        <div className="bg-blue-950 px-4 py-2.5 rounded-b-2xl">
-          <p className="text-xs text-blue-300 font-medium">
-            This is a live video call. Make sure to allow camera and microphone access when prompted.
-          </p>
+      <div className="aspect-video flex flex-col items-center justify-center gap-4 p-8 text-center">
+        <div className="w-14 h-14 rounded-full bg-slate-800 flex items-center justify-center">
+          <Video className="w-7 h-7 text-slate-300" />
         </div>
+        <div>
+          <p className="text-white font-bold text-lg">{event.title}</p>
+          <p className="text-sm text-slate-400 mt-1">The video call opens in a new tab. Allow your camera and microphone when asked.</p>
+        </div>
+        <a href={`https://meet.jit.si/${roomName}`} target="_blank" rel="noopener noreferrer"
+          className="inline-flex items-center gap-2 rounded-xl bg-indigo-500 px-5 py-3 text-sm font-bold text-white hover:bg-indigo-400">
+          <ExternalLink className="w-4 h-4" />
+          Join the video call
+        </a>
       </div>
     );
   }

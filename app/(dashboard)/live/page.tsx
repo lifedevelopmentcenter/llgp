@@ -41,7 +41,15 @@ import type { LiveEvent } from "@/lib/types";
 import Link from "next/link";
 import { FREETOWN_ARCHIVE } from "@/lib/live/youtube";
 
-const LEADER_ROLES = ["global_admin", "national_leader", "city_leader", "hub_leader"];
+// Same list as isLeader() in firestore.rules: who may go live or schedule.
+const GLOBAL_ROLES = ["global_admin", "global_team_lead", "global_operations_member", "missions_coordinator"];
+const LEADER_ROLES = [...GLOBAL_ROLES, "national_leader", "city_leader", "hub_leader"];
+const HOUR = 3_600_000;
+const ms = (ts: unknown) => { try { return ts instanceof Timestamp ? ts.toMillis() : ts ? new Date(ts as string).getTime() : 0; } catch { return 0; } };
+/** Live for over 12 hours means the host forgot to press End. */
+const staleLive = (e: LiveEvent) => e.isLive && ms(e.startedAt ?? e.createdAt) > 0 && Date.now() - ms(e.startedAt ?? e.createdAt) > 12 * HOUR;
+/** A scheduled event that never started is over 6 hours after its start time. */
+const staleScheduled = (e: LiveEvent) => e.isScheduled && !e.isLive && ms(e.scheduledAt) > 0 && Date.now() - ms(e.scheduledAt) > 6 * HOUR;
 
 function formatScheduled(ts: Timestamp | null | undefined): string {
   if (!ts) return "";
@@ -140,9 +148,28 @@ export default function LivePage() {
 
   const isLeader = LEADER_ROLES.includes(profile?.role ?? "");
 
-  const liveNow = events.filter((e) => e.isLive);
-  const scheduled = events.filter((e) => e.isScheduled && !e.isLive);
-  const past = events.filter((e) => !e.isLive && !e.isScheduled);
+  // National and city events are for that nation or city; global roles see all.
+  const seesAll = GLOBAL_ROLES.includes(profile?.role ?? "");
+  const visible = events.filter((e) => seesAll || e.hostedBy === profile?.id || e.scope === "global" || !e.scope
+    || (e.scope === "national" && (!e.nationId || e.nationId === profile?.nationId))
+    || (e.scope === "city" && (!e.cityId || e.cityId === profile?.cityId || (profile?.role === "national_leader" && e.nationId === profile?.nationId))));
+  const liveNow = visible.filter((e) => e.isLive && !staleLive(e));
+  const scheduled = visible.filter((e) => e.isScheduled && !e.isLive && !staleScheduled(e))
+    .sort((a, b) => ms(a.scheduledAt) - ms(b.scheduledAt));
+  const past = visible.filter((e) => (!e.isLive && !e.isScheduled) || staleLive(e) || staleScheduled(e));
+
+  const handleStartNow = async (eventId: string) => {
+    setEnding(eventId);
+    try {
+      await updateDoc(doc(db, COLLECTIONS.LIVE_EVENTS, eventId), { isLive: true, isScheduled: false, startedAt: serverTimestamp(), updatedAt: serverTimestamp() });
+      setEvents((prev) => prev.map((e) => (e.id === eventId ? { ...e, isLive: true, isScheduled: false, startedAt: Timestamp.now() } : e)));
+      toast.success("You are live!");
+    } catch {
+      toast.error("Couldn't start it.");
+    } finally {
+      setEnding(null);
+    }
+  };
 
   const handleGoLive = async () => {
     if (!profile || !form.title) return;
@@ -305,6 +332,7 @@ export default function LivePage() {
               event={event}
               currentUserId={profile?.id}
               onEndStream={handleEndStream}
+              onStartNow={handleStartNow}
               ending={ending === event.id}
             />
           ))}
@@ -484,6 +512,7 @@ interface EventCardProps {
   event: LiveEvent;
   currentUserId: string | undefined;
   onEndStream: (id: string) => void;
+  onStartNow?: (id: string) => void;
   ending: boolean;
 }
 
@@ -512,9 +541,9 @@ function typeBadge(type: LiveEvent["type"]) {
   );
 }
 
-function EventCard({ event, currentUserId, onEndStream, ending }: EventCardProps) {
+function EventCard({ event, currentUserId, onEndStream, onStartNow, ending }: EventCardProps) {
   const isHost = currentUserId === event.hostedBy;
-  const isPast = !event.isLive && !event.isScheduled;
+  const isPast = (!event.isLive && !event.isScheduled) || staleLive(event) || staleScheduled(event);
 
   return (
     <div className="bg-white rounded-2xl border border-slate-100 shadow-sm hover:shadow-md transition-all duration-150 overflow-hidden">
@@ -578,6 +607,12 @@ function EventCard({ event, currentUserId, onEndStream, ending }: EventCardProps
                   {event.isLive ? "Watch" : "View"}
                 </Button>
               </Link>
+            )}
+            {isHost && !event.isLive && event.isScheduled && onStartNow && (
+              <Button size="sm" onClick={() => onStartNow(event.id)} loading={ending}>
+                <Radio className="w-3.5 h-3.5" />
+                Start now
+              </Button>
             )}
             {isHost && event.isLive && (
               <Button
