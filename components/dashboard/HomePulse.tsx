@@ -103,9 +103,7 @@ export function WhatsNew({ spotlights }: { spotlights: Spotlight[] }) {
   const now = pulse.now;
   const items: Item[] = [];
   for (const l of pulse.uni.liveNow) items.push({ key: `live-${l.courseId}`, when: now + 1, icon: <Radio className="w-4 h-4" />, tint: "bg-red-50 text-red-600", label: "Live class now", title: l.title, sub: l.by, href: `${UNIVERSITY}/courses/${l.courseId}`, external: true });
-  for (const c of pulse.uni.newest.filter((c) => now - c.createdAt < 21 * DAY).slice(0, 4)) items.push({ key: `c-${c.id}`, when: c.createdAt, icon: <BookOpen className="w-4 h-4" />, tint: "bg-amber-50 text-amber-700", label: "New course", title: c.title, sub: c.authorName, href: `${UNIVERSITY}/courses/${c.id}`, external: true });
   for (const c of pulse.uni.trending.slice(0, 2)) items.push({ key: `t-${c.id}`, when: now - DAY / 2, icon: <TrendingUp className="w-4 h-4" />, tint: "bg-emerald-50 text-emerald-700", label: `${c.joined} joined this fortnight`, title: c.title, sub: c.authorName, href: `${UNIVERSITY}/courses/${c.id}`, external: true });
-  for (const v of pulse.videos.filter((v) => now - v.published < 21 * DAY).slice(0, 3)) items.push({ key: `v-${v.id}`, when: v.published, icon: <Play className="w-4 h-4" />, tint: "bg-rose-50 text-rose-600", label: v.short ? "New Parable" : "New video", title: cleanTitle(v.title), sub: "Pastor Lan", href: `https://www.youtube.com/watch?v=${v.id}`, external: true });
   for (const s of spotlights) {
     const t = (s.createdAt as { toMillis?: () => number } | undefined)?.toMillis?.() ?? 0;
     if (now - t < 30 * DAY) items.push({ key: `s-${s.id}`, when: t, icon: <Rocket className="w-4 h-4" />, tint: "bg-indigo-50 text-indigo-600", label: "Featured project", title: s.title, sub: null, href: s.url, external: true });
