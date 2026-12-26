@@ -22,6 +22,7 @@ import { Radio, Plus, Globe, MessageSquare, Check, ChevronRight, X, Image, Link2
 import { WelcomeBand, JourneyCard } from "@/components/dashboard/WelcomeBand";
 import { MyLearning } from "@/components/university/MyLearning";
 import { HomeLive } from "@/components/live/HomeLive";
+import { SPOTLIGHT_DESC_MAX, shortDesc } from "@/lib/spotlight";
 import { UniversityCatalogue } from "@/components/university/UniversityCatalogue";
 import toast from "react-hot-toast";
 
@@ -301,10 +302,8 @@ function FeaturedCarousel({ spotlights, onSubmit, currentUserId, isAdmin, onEdit
               <div className="flex-1 min-w-0">
                 <p className="text-xs font-bold text-slate-900 truncate">{s.personName}</p>
                 {s.nationName && <p className="text-[10px] text-slate-400 truncate">{s.nationName}</p>}
+                {s.description && <p className="mt-0.5 text-[11px] leading-snug text-slate-500 line-clamp-2">{shortDesc(s.description)}</p>}
               </div>
-              {s.description && (
-                <p className="text-[10px] text-slate-400 line-clamp-1 hidden sm:block">{s.description}</p>
-              )}
             </div>
           </div>
         ))}
@@ -685,7 +684,7 @@ export default function DashboardPage() {
         ...f,
         thumbnailUrl: data.image || f.thumbnailUrl,
         title: data.title || f.title,
-        description: data.description || f.description,
+        description: f.description || shortDesc(data.description),
       }));
       if (data.image) toast.success("Preview image fetched!");
       else if (data.title) toast("Title fetched — no image found. Paste a thumbnail URL manually.", { icon: "ℹ️" });
@@ -756,7 +755,7 @@ export default function DashboardPage() {
 
   const openEdit = (s: Spotlight) => {
     setEditingSpotlight(s);
-    setEditForm({ title: s.title, url: s.url, description: s.description || "", type: s.type, thumbnailUrl: s.thumbnailUrl || "" });
+    setEditForm({ title: s.title, url: s.url, description: shortDesc(s.description), type: s.type, thumbnailUrl: s.thumbnailUrl || "" });
   };
 
   const handleEdit = async () => {
@@ -981,7 +980,7 @@ export default function DashboardPage() {
                 try {
                   const res = await fetch(`/api/og-preview?url=${encodeURIComponent(editForm.url)}`);
                   const data = await res.json();
-                  setEditForm(f => ({ ...f, thumbnailUrl: data.image || f.thumbnailUrl, title: data.title || f.title, description: data.description || f.description }));
+                  setEditForm(f => ({ ...f, thumbnailUrl: data.image || f.thumbnailUrl, title: data.title || f.title, description: f.description || shortDesc(data.description) }));
                   if (data.image) toast.success("Preview image fetched!");
                   else if (data.title) toast("Title fetched — no image. Paste a thumbnail URL manually.", { icon: "ℹ️" });
                   else toast("No preview found.", { icon: "ℹ️" });
@@ -1031,7 +1030,8 @@ export default function DashboardPage() {
           <div>
             <label className="block text-sm font-semibold text-slate-700 mb-1.5">Description</label>
             <textarea rows={2} className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 resize-none"
-              value={editForm.description} onChange={e => setEditForm(f => ({ ...f, description: e.target.value }))} />
+              maxLength={SPOTLIGHT_DESC_MAX} value={editForm.description} onChange={e => setEditForm(f => ({ ...f, description: e.target.value.slice(0, SPOTLIGHT_DESC_MAX) }))} />
+            <p className="mt-1 text-right text-[11px] text-slate-400">{editForm.description.length}/{SPOTLIGHT_DESC_MAX}</p>
           </div>
           <Button onClick={handleEdit} disabled={!editForm.title.trim() || !editForm.url.trim() || editSaving} className="w-full">
             {editSaving ? "Saving…" : "Save Changes"}
@@ -1113,9 +1113,11 @@ export default function DashboardPage() {
               rows={2}
               className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 resize-none"
               value={spotlightForm.description}
-              onChange={e => setSpotlightForm(f => ({ ...f, description: e.target.value }))}
-              placeholder="Brief description…"
+              maxLength={SPOTLIGHT_DESC_MAX}
+              onChange={e => setSpotlightForm(f => ({ ...f, description: e.target.value.slice(0, SPOTLIGHT_DESC_MAX) }))}
+              placeholder="One or two sentences…"
             />
+            <p className="mt-1 text-right text-[11px] text-slate-400">{spotlightForm.description.length}/{SPOTLIGHT_DESC_MAX}</p>
           </div>
           <Button onClick={handleSpotlightSubmit} disabled={!spotlightForm.title.trim() || !spotlightForm.url.trim() || spotlightSaving} className="w-full">
             {spotlightSaving ? "Submitting…" : "Submit for Review"}

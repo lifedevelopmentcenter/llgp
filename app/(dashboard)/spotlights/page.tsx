@@ -1,6 +1,7 @@
 "use client";
 export const dynamic = "force-dynamic";
 import React, { useEffect, useState } from "react";
+import { SPOTLIGHT_DESC_MAX, shortDesc } from "@/lib/spotlight";
 import {
   collection,
   getDocs,
@@ -346,14 +347,14 @@ export default function SpotlightsPage() {
           ...f,
           thumbnailUrl: data.image || f.thumbnailUrl,
           title: f.title || data.title || f.title,
-          description: f.description || data.description || f.description,
+          description: f.description || shortDesc(data.description),
         }));
       } else {
         setEditForm(f => ({
           ...f,
           thumbnailUrl: data.image || f.thumbnailUrl,
           title: f.title || data.title || f.title,
-          description: f.description || data.description || f.description,
+          description: f.description || shortDesc(data.description),
         }));
       }
       if (hasData) toast.success("Preview fetched!");
@@ -366,7 +367,7 @@ export default function SpotlightsPage() {
     setEditingSpotlight(s);
     setEditForm({
       title: s.title,
-      description: s.description || "",
+      description: shortDesc(s.description),
       url: s.url,
       type: s.type,
       thumbnailUrl: s.thumbnailUrl || "",
@@ -484,7 +485,7 @@ export default function SpotlightsPage() {
       <Modal open={!!editingSpotlight} onClose={() => setEditingSpotlight(null)} title="Edit Project" size="lg">
         <form onSubmit={handleEdit} className="space-y-4">
           <Input label="Title" value={editForm.title} onChange={e => setEditForm(f => ({ ...f, title: e.target.value }))} required />
-          <Textarea label="Description" value={editForm.description} onChange={e => setEditForm(f => ({ ...f, description: e.target.value }))} rows={3} />
+          <Textarea label="Description" hint={`${editForm.description.length}/${SPOTLIGHT_DESC_MAX} characters`} maxLength={SPOTLIGHT_DESC_MAX} value={editForm.description} onChange={e => setEditForm(f => ({ ...f, description: e.target.value.slice(0, SPOTLIGHT_DESC_MAX) }))} rows={3} />
           <div>
             <label className="block text-sm font-semibold text-slate-700 mb-1.5">URL</label>
             <div className="flex gap-2">
@@ -544,7 +545,9 @@ export default function SpotlightsPage() {
           <Textarea
             label="Description"
             value={form.description}
-            onChange={(e) => setForm((f) => ({ ...f, description: e.target.value }))}
+            maxLength={SPOTLIGHT_DESC_MAX}
+            hint={`${form.description.length}/${SPOTLIGHT_DESC_MAX} characters`}
+            onChange={(e) => setForm((f) => ({ ...f, description: e.target.value.slice(0, SPOTLIGHT_DESC_MAX) }))}
             placeholder="Tell us about this spotlight..."
             rows={3}
           />
