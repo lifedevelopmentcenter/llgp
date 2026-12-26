@@ -39,6 +39,7 @@ import { Badge } from "@/components/ui/Badge";
 import toast from "react-hot-toast";
 import type { LiveEvent } from "@/lib/types";
 import Link from "next/link";
+import { FREETOWN_ARCHIVE } from "@/lib/live/youtube";
 
 const LEADER_ROLES = ["global_admin", "national_leader", "city_leader", "hub_leader"];
 
@@ -111,6 +112,15 @@ export default function LivePage() {
   const [ending, setEnding] = useState<string | null>(null);
   const [showPast, setShowPast] = useState(false);
   const [form, setForm] = useState<CreateForm>(defaultForm);
+  // youtube.com/@PastorLan: checked every minute; when it is live it shows at the top by itself.
+  const [yt, setYt] = useState<{ live: boolean; videoId: string | null; title: string | null }>({ live: false, videoId: null, title: null });
+  useEffect(() => {
+    let stop = false;
+    const check = () => fetch("/api/youtube-live").then((r) => r.json()).then((d) => { if (!stop) setYt(d); }).catch(() => {});
+    check();
+    const t = setInterval(check, 60_000);
+    return () => { stop = true; clearInterval(t); };
+  }, []);
 
   useEffect(() => {
     const load = async () => {
@@ -253,6 +263,9 @@ export default function LivePage() {
         )}
       </div>
 
+      {/* Live on YouTube (@PastorLan), detected automatically */}
+      {yt.live && yt.videoId && <YouTubeLiveNow videoId={yt.videoId} title={yt.title} />}
+
       {/* Live Now Section */}
       {liveNow.length > 0 && (
         <section className="space-y-3">
@@ -277,6 +290,9 @@ export default function LivePage() {
         </section>
       )}
 
+      {/* Archive: past Leading Lights broadcasts */}
+      <BroadcastArchive />
+
       {/* Scheduled Section */}
       {scheduled.length > 0 && (
         <section className="space-y-3">
@@ -296,7 +312,7 @@ export default function LivePage() {
       )}
 
       {/* Empty state for no live/scheduled */}
-      {liveNow.length === 0 && scheduled.length === 0 && (
+      {liveNow.length === 0 && scheduled.length === 0 && !yt.live && (
         <EmptyState
           icon={<Radio className="w-6 h-6" />}
           title="No live events right now"
@@ -578,5 +594,83 @@ function EventCard({ event, currentUserId, onEndStream, ending }: EventCardProps
         </div>
       </div>
     </div>
+  );
+}
+
+function YouTubeLiveNow({ videoId, title }: { videoId: string; title: string | null }) {
+  return (
+    <section className="space-y-3">
+      <div className="flex items-center gap-2">
+        <span className="relative flex h-2.5 w-2.5">
+          <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-red-400 opacity-75" />
+          <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-red-500" />
+        </span>
+        <h2 className="text-sm font-black text-slate-900 uppercase tracking-wider">Live now on YouTube</h2>
+      </div>
+      <div className="bg-white rounded-2xl border border-slate-100 shadow-sm overflow-hidden">
+        <div className="relative w-full" style={{ paddingTop: "56.25%" }}>
+          <iframe
+            className="absolute inset-0 h-full w-full"
+            src={`https://www.youtube.com/embed/${videoId}?autoplay=1&rel=0`}
+            title={title ?? "Live broadcast"}
+            allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+            allowFullScreen
+          />
+        </div>
+        <div className="p-4 flex items-center justify-between gap-3">
+          <div className="min-w-0">
+            <p className="font-bold text-slate-900 truncate">{title ?? "Dr. Gregory Lan Ijiwola is live"}</p>
+            <p className="text-xs text-slate-400">youtube.com/@PastorLan</p>
+          </div>
+          <a href={`https://www.youtube.com/watch?v=${videoId}`} target="_blank" rel="noopener noreferrer" className="text-sm font-semibold text-red-600 whitespace-nowrap">Open in YouTube</a>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+function BroadcastArchive() {
+  const [playing, setPlaying] = useState<string | null>(null);
+  const a = FREETOWN_ARCHIVE;
+  return (
+    <section className="space-y-3">
+      <div>
+        <h2 className="text-sm font-black text-slate-900 uppercase tracking-wider">Archive</h2>
+        <p className="text-sm text-slate-500 mt-0.5">{a.title} · {a.place}</p>
+      </div>
+      {playing && (
+        <div className="bg-white rounded-2xl border border-slate-100 shadow-sm overflow-hidden">
+          <div className="relative w-full" style={{ paddingTop: "56.25%" }}>
+            <iframe
+              className="absolute inset-0 h-full w-full"
+              src={`https://www.youtube.com/embed/${playing}?autoplay=1&rel=0`}
+              title={a.videos.find((v) => v.id === playing)?.title ?? a.title}
+              allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+              allowFullScreen
+            />
+          </div>
+          <div className="p-3 flex items-center justify-between">
+            <p className="text-sm font-semibold text-slate-900">{a.videos.find((v) => v.id === playing)?.title}</p>
+            <button onClick={() => setPlaying(null)} className="text-xs font-semibold text-slate-500 hover:text-slate-800">Close</button>
+          </div>
+        </div>
+      )}
+      <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
+        {a.videos.map((v) => (
+          <button
+            key={v.id}
+            onClick={() => { setPlaying(v.id); window.scrollTo({ top: 0, behavior: "smooth" }); }}
+            className={`text-left bg-white rounded-xl border shadow-sm overflow-hidden hover:shadow-md transition-all ${playing === v.id ? "border-red-400" : "border-slate-100"}`}
+          >
+            <div className="relative">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={`https://i.ytimg.com/vi/${v.id}/hqdefault.jpg`} alt="" className="w-full aspect-video object-cover" loading="lazy" />
+              <span className="absolute bottom-1.5 right-1.5 rounded bg-black/75 px-1.5 py-0.5 text-[11px] font-semibold text-white">{v.length}</span>
+            </div>
+            <p className="p-2.5 text-[13px] font-semibold text-slate-800 leading-snug">{v.title}</p>
+          </button>
+        ))}
+      </div>
+    </section>
   );
 }
