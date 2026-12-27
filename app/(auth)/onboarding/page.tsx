@@ -1,30 +1,109 @@
 "use client";
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useMemo, useState, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
+import Link from "next/link";
 import { collection, getDocs, query, orderBy, doc, updateDoc, addDoc, serverTimestamp } from "firebase/firestore";
-import { ChevronRight, Check } from "lucide-react";
+import {
+  ArrowLeft, ArrowRight, Check, Loader2, User, Compass, MapPin, Sparkles,
+  Palette, Briefcase, Church, Radio, GraduationCap, Home, Landmark,
+  UserCircle, Calendar, Users, BookOpen,
+} from "lucide-react";
 import { Logo } from "@/components/ui/Logo";
 import { db } from "@/lib/firebase/config";
 import { COLLECTIONS } from "@/lib/firebase/firestore";
 import { useAuth } from "@/lib/hooks/useAuth";
-import { Button } from "@/components/ui/Button";
-import { Input, Select } from "@/components/ui/Input";
 import { PageLoader } from "@/components/ui/Spinner";
 import { ImageUpload } from "@/components/ui/ImageUpload";
 import toast from "react-hot-toast";
 import type { Nation, City } from "@/lib/types";
 
-const SPHERES = [
-  "Arts, Entertainment & Sports",
-  "Business & Finance",
-  "Church & Religion",
-  "Distribution & Media",
-  "Education, Science & Technology",
-  "Family & Home",
-  "Government & Law",
+/* The seven spheres of influence, each with an icon for its tile. */
+const SPHERES: { label: string; short: string; icon: ReactNode }[] = [
+  { label: "Arts, Entertainment & Sports", short: "the arts", icon: <Palette size={20} /> },
+  { label: "Business & Finance", short: "business", icon: <Briefcase size={20} /> },
+  { label: "Church & Religion", short: "the church", icon: <Church size={20} /> },
+  { label: "Distribution & Media", short: "media", icon: <Radio size={20} /> },
+  { label: "Education, Science & Technology", short: "education", icon: <GraduationCap size={20} /> },
+  { label: "Family & Home", short: "the family", icon: <Home size={20} /> },
+  { label: "Government & Law", short: "government", icon: <Landmark size={20} /> },
 ];
 
-const STEPS = ["Photo", "About You", "Location", "Done"];
+const QUESTIONS = 4;
+const UNIVERSITY = "https://theleadinglights.org/university";
+
+const cls = (...c: (string | false | null | undefined)[]) => c.filter(Boolean).join(" ");
+
+function listPhrase(items: string[]) {
+  if (items.length <= 1) return items[0] ?? "";
+  if (items.length === 2) return `${items[0]} and ${items[1]}`;
+  return `${items[0]}, ${items[1]} and ${items.length - 2} more`;
+}
+
+/** A chosen word in the live sentence. */
+function Pick({ children }: { children: ReactNode }) {
+  return <span className="text-[#f0d896] underline decoration-[#e2c274]/50 decoration-2 underline-offset-4">{children}</span>;
+}
+
+function Question({ title, hint, aside }: { title: string; hint?: string; aside?: string }) {
+  return (
+    <div className="mb-5 flex items-start justify-between gap-4">
+      <div>
+        <h2 className="text-[1.35rem] sm:text-2xl font-semibold tracking-tight text-slate-900">{title}</h2>
+        {hint && <p className="text-[15px] text-slate-500 mt-1">{hint}</p>}
+      </div>
+      {aside && <span className="shrink-0 pt-1.5 text-sm text-slate-500">{aside}</span>}
+    </div>
+  );
+}
+
+/** A big tick-tile that fills when chosen. */
+function Tile({ title, body, icon, checked, onChange, type = "checkbox" }: {
+  title: string; body?: string; icon?: ReactNode; checked: boolean; onChange: () => void; type?: "checkbox" | "radio";
+}) {
+  return (
+    <label className="group block h-full cursor-pointer">
+      <input type={type} className="peer sr-only" checked={checked} onChange={onChange} />
+      <span className={cls(
+        "flex h-full items-start gap-3 rounded-2xl border-[1.5px] px-4 py-3.5 transition-all",
+        "peer-focus-visible:ring-2 peer-focus-visible:ring-indigo-400 peer-focus-visible:ring-offset-2",
+        checked ? "border-indigo-500 bg-indigo-50/70 shadow-[0_8px_24px_-16px_#741f2c]" : "border-slate-200 bg-white hover:border-slate-300 hover:bg-slate-50",
+      )}>
+        {icon && <span className={cls("mt-0.5 shrink-0", checked ? "text-indigo-700" : "text-slate-400")}>{icon}</span>}
+        <span className="min-w-0 flex-1">
+          <span className="block text-[15px] font-semibold leading-snug text-slate-900">{title}</span>
+          {body && <span className="mt-1 block text-sm leading-snug text-slate-500">{body}</span>}
+        </span>
+        <span aria-hidden="true" className={cls(
+          "mt-0.5 flex h-[22px] w-[22px] shrink-0 items-center justify-center border-[1.5px] transition-colors",
+          type === "radio" ? "rounded-full" : "rounded-md",
+          checked ? "border-indigo-600 bg-indigo-600 text-white" : "border-slate-300 bg-white",
+        )}>
+          {checked && (type === "radio" ? <span className="h-2 w-2 rounded-full bg-white" /> : <Check size={14} strokeWidth={3} />)}
+        </span>
+      </span>
+    </label>
+  );
+}
+
+/* Rings that fill one by one as each question is answered; finishing lights the centre. */
+function StepRings({ filled, done, size = 120 }: { filled: number; done: boolean; size?: number }) {
+  const radii = Array.from({ length: QUESTIONS }, (_, i) => 46 - i * (38 / QUESTIONS));
+  const colors = ["#e2c274", "#d9a441", "#cf5c6b", "#8b2635"];
+  return (
+    <svg width={size} height={size} viewBox="0 0 100 100" aria-hidden="true">
+      {radii.map((r, i) => (
+        <circle key={i} cx={50} cy={50} r={r} fill="none"
+          stroke={i < filled ? colors[i] : "#e7e2d8"} strokeWidth={i < filled ? 5.5 : 2.5}
+          className={i === filled && !done ? "ll-breathe" : undefined}
+          style={{ transition: "stroke 400ms ease, stroke-width 400ms ease" }} />
+      ))}
+      {done && [0, 1, 2].map((i) => (
+        <circle key={`r${i}`} cx={50} cy={50} r={48} fill="none" stroke="#e2c274" strokeWidth={1.4} className="ll-ripple" style={{ animationDelay: `${-1.6 * i}s` }} />
+      ))}
+      <circle cx={50} cy={50} r={done ? 7 : 4} fill={done ? "#d9a441" : "#d6d0c4"} className={done ? "ll-breathe" : undefined} />
+    </svg>
+  );
+}
 
 export default function OnboardingPage() {
   const { profile, refreshProfile } = useAuth();
@@ -35,14 +114,17 @@ export default function OnboardingPage() {
   const [cities, setCities] = useState<City[]>([]);
   const [saving, setSaving] = useState(false);
   const [loadingData, setLoadingData] = useState(true);
+  const [error, setError] = useState<string | null>(null);
   const [customCity, setCustomCity] = useState("");
+  const [photo, setPhoto] = useState<string | null>(null);
+  const [prefilled, setPrefilled] = useState(false);
 
   const [form, setForm] = useState({
     firstName: "",
     lastName: "",
     profession: "",
     sphereOfInfluence: [] as string[],
-    participatingInTraining: false as boolean,
+    training: "" as "" | "yes" | "no",
     nationId: "",
     cityId: "",
   });
@@ -62,308 +144,284 @@ export default function OnboardingPage() {
     load();
   }, []);
 
-  // Pre-fill from existing profile
+  // Pre-fill once from what's already on file, so a long-time member mostly taps Continue.
   useEffect(() => {
-    if (profile) {
-      setForm((f) => ({
-        ...f,
-        firstName: profile.firstName || profile.displayName?.split(" ")[0] || "",
-        lastName: profile.lastName || profile.displayName?.split(" ").slice(1).join(" ") || "",
-        profession: profile.profession || "",
-        sphereOfInfluence: profile.sphereOfInfluence
-          ? (Array.isArray(profile.sphereOfInfluence) ? profile.sphereOfInfluence : [profile.sphereOfInfluence])
-          : [],
-        participatingInTraining: profile.participatingInTraining || false,
-        nationId: profile.nationId || "",
-        cityId: profile.cityId || "",
-      }));
-    }
-  }, [profile]);
+    if (!profile || prefilled) return;
+    setPrefilled(true);
+    setPhoto(profile.photoURL || null);
+    setForm((f) => ({
+      ...f,
+      firstName: profile.firstName || profile.displayName?.split(" ")[0] || "",
+      lastName: profile.lastName || profile.displayName?.split(" ").slice(1).join(" ") || "",
+      profession: profile.profession || "",
+      sphereOfInfluence: profile.sphereOfInfluence
+        ? (Array.isArray(profile.sphereOfInfluence) ? profile.sphereOfInfluence : [profile.sphereOfInfluence])
+        : [],
+      training: profile.participatingInTraining === true ? "yes" : "",
+      nationId: profile.nationId || "",
+      cityId: profile.cityId || "",
+    }));
+  }, [profile, prefilled]);
 
-  const filteredCities = cities.filter((c) => !form.nationId || c.nationId === form.nationId);
+  const filteredCities = useMemo(() => cities.filter((c) => !form.nationId || c.nationId === form.nationId), [cities, form.nationId]);
+  const nation = nations.find((n) => n.id === form.nationId);
+  const cityName = form.cityId === "other" ? customCity.trim() : cities.find((c) => c.id === form.cityId)?.name || "";
+  const done = step > QUESTIONS;
+  const name = form.firstName.trim() || profile?.displayName?.split(" ")[0] || "friend";
 
-  const saveAndContinue = async () => {
+  const save = async (data: Record<string, unknown>) => {
     if (!profile) return;
+    await updateDoc(doc(db, COLLECTIONS.USERS, profile.id), { ...data, updatedAt: serverTimestamp() });
+  };
+
+  const advance = () => { setError(null); setStep((s) => s + 1); window.scrollTo({ top: 0, behavior: "smooth" }); };
+
+  const next = async () => {
+    if (!profile) return;
+    if (step === 0) return advance();
+    if (step === 1 && !form.firstName.trim()) return setError("Add your first name.");
+    if (step === 3 && !form.nationId) return setError("Choose your nation.");
+    if (step === 3 && form.cityId === "other" && !customCity.trim()) return setError("Type the name of your city.");
+    if (step === 4 && !form.training) return setError("Pick the one that fits.");
     setSaving(true);
     try {
-      const nation = nations.find((n) => n.id === form.nationId);
-      const city = cities.find((c) => c.id === form.cityId);
-      const isOtherCity = form.cityId === "other";
-
-      let resolvedCityId: string | null = isOtherCity ? null : (form.cityId || null);
-      let resolvedCityName: string | null = isOtherCity ? (customCity.trim() || null) : (city?.name || null);
-      if (isOtherCity && customCity.trim() && form.nationId) {
-        const newCityRef = await addDoc(collection(db, COLLECTIONS.CITIES), {
-          name: customCity.trim(),
-          nationId: form.nationId,
-          nationName: nation?.name || null,
-          needsReview: true,
-          submittedBy: profile.id,
-          createdAt: serverTimestamp(),
-          updatedAt: serverTimestamp(),
-        });
-        resolvedCityId = newCityRef.id;
-        resolvedCityName = customCity.trim();
+      if (step === 1) {
+        await save({ firstName: form.firstName.trim(), lastName: form.lastName.trim() || null, displayName: `${form.firstName.trim()} ${form.lastName.trim()}`.trim() });
+      } else if (step === 2) {
+        await save({ profession: form.profession.trim() || null, sphereOfInfluence: form.sphereOfInfluence.length ? form.sphereOfInfluence : null });
+      } else if (step === 3) {
+        let cityId: string | null = form.cityId && form.cityId !== "other" ? form.cityId : null;
+        let city: string | null = cityName || null;
+        if (form.cityId === "other" && customCity.trim()) {
+          const ref = await addDoc(collection(db, COLLECTIONS.CITIES), {
+            name: customCity.trim(), nationId: form.nationId, nationName: nation?.name || null,
+            needsReview: true, submittedBy: profile.id, createdAt: serverTimestamp(), updatedAt: serverTimestamp(),
+          });
+          cityId = ref.id; city = customCity.trim();
+        }
+        await save({ nationId: form.nationId, nationName: nation?.name || null, cityId, cityName: city });
+      } else if (step === 4) {
+        await save({ participatingInTraining: form.training === "yes", hasOnboarded: true });
+        await refreshProfile();
       }
-
-      await updateDoc(doc(db, COLLECTIONS.USERS, profile.id), {
-        firstName: form.firstName || null,
-        lastName: form.lastName || null,
-        profession: form.profession || null,
-        sphereOfInfluence: form.sphereOfInfluence.length ? form.sphereOfInfluence : null,
-        participatingInTraining: form.participatingInTraining,
-        nationId: form.nationId || null,
-        nationName: nation?.name || null,
-        cityId: resolvedCityId,
-        cityName: resolvedCityName,
-        hasOnboarded: true,
-        updatedAt: serverTimestamp(),
-      });
-      await refreshProfile();
-      setStep(3);
+      advance();
     } catch (e) {
-      toast.error("Failed to save. Please try again.");
+      console.error(e);
+      toast.error("That didn't save. Please try again.");
     } finally {
       setSaving(false);
     }
   };
 
+  const later = async () => {
+    if (!profile) return;
+    setSaving(true);
+    try {
+      await save({ hasOnboarded: true });
+      await refreshProfile();
+      router.replace(profile.isActive ? "/dashboard" : "/pending-approval");
+    } catch { toast.error("Please try again."); setSaving(false); }
+  };
+
   if (loadingData || !profile) return <PageLoader />;
 
+  const spheres = SPHERES.filter((s) => form.sphereOfInfluence.includes(s.label)).map((s) => s.short);
+  const place = [cityName, nation?.name].filter(Boolean).join(", ");
+  const summary = step === 0 ? (
+    <>Leaders in more than 25 nations, growing together. <Pick>Four quick questions</Pick> and you&apos;re in.</>
+  ) : (
+    <>
+      I&apos;m <Pick>{name}</Pick>
+      {form.profession.trim() && <>, <Pick>{/^[aeiou]/i.test(form.profession.trim()) ? "an" : "a"} {form.profession.trim().toLowerCase()}</Pick></>}
+      {spheres.length > 0 && <> leading in <Pick>{listPhrase(spheres)}</Pick></>}
+      {place && <>, based in <Pick>{place}</Pick></>}
+      {form.training === "yes" && <>, and a <Pick>Leading Lights Experience</Pick> graduate</>}
+      .
+    </>
+  );
+
+  const input = "w-full h-12 px-4 rounded-xl border border-slate-300 bg-white text-[16px] text-slate-900 focus:outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100";
+  const label = "block text-[15px] font-semibold text-slate-900 mb-2";
+
   return (
-    <div className="min-h-screen bg-cream flex items-center justify-center p-4">
-      <div className="w-full max-w-md">
-        {/* Logo */}
-        <div className="flex flex-col items-center mb-8">
-          <Logo variant="dark" size="lg" className="mb-4" />
-          <p className="text-sm font-semibold text-indigo-600 uppercase tracking-widest mb-1">Welcome to</p>
-          <h1 className="text-2xl font-black text-slate-900 text-center leading-tight">Leading Lights<br />Global Network</h1>
-          <p className="text-sm text-slate-500 mt-2">Quick setup — takes less than a minute</p>
-        </div>
-
-        {/* Step indicators */}
-        <div className="flex items-center justify-center gap-2 mb-6">
-          {STEPS.map((label, i) => (
-            <React.Fragment key={label}>
-              <div className="flex items-center gap-1.5">
-                <div className={`w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold transition-colors ${
-                  i < step ? "bg-green-500 text-white" : i === step ? "bg-indigo-600 text-white" : "bg-slate-200 text-slate-500"
-                }`}>
-                  {i < step ? <Check className="w-3.5 h-3.5" /> : i + 1}
-                </div>
-                <span className={`text-xs font-medium hidden sm:block ${i === step ? "text-slate-900" : "text-slate-400"}`}>{label}</span>
-              </div>
-              {i < STEPS.length - 1 && <div className={`flex-1 h-px max-w-8 ${i < step ? "bg-green-400" : "bg-slate-200"}`} />}
-            </React.Fragment>
-          ))}
-        </div>
-
-        <div className="bg-white rounded-2xl shadow-sm border border-slate-200 p-6">
-
-          {/* Step 0: Photo */}
-          {step === 0 && (
-            <div className="space-y-5">
-              <div>
-                <h2 className="text-base font-semibold text-slate-900 mb-0.5">Add a profile photo</h2>
-                <p className="text-sm text-slate-500">Help your community recognize you.</p>
-              </div>
-              <div className="flex justify-center">
-                <ImageUpload
-                  currentUrl={profile.photoURL || null}
-                  storagePath={`avatars/${profile.id}`}
-                  onUploadComplete={async (url) => {
-                    await updateDoc(doc(db, COLLECTIONS.USERS, profile.id), { photoURL: url, updatedAt: serverTimestamp() });
-                    await refreshProfile();
-                    toast.success("Photo saved!");
-                  }}
-                  shape="circle"
-                  size="lg"
-                  cropAspect={1}
-                  className="w-32 h-32"
-                />
-              </div>
-              <p className="text-xs text-center text-slate-400">Tap the circle to upload · You can change this later</p>
-              <div className="flex gap-2 pt-2">
-                <Button variant="secondary" className="flex-1" onClick={() => setStep(1)}>Skip for now</Button>
-                <Button className="flex-1" onClick={() => setStep(1)}>
-                  Continue <ChevronRight className="w-4 h-4" />
-                </Button>
-              </div>
+    <div className="min-h-screen bg-cream px-3 py-6 sm:p-8 lg:flex lg:items-center lg:justify-center">
+      <div className="ll-step w-full max-w-5xl mx-auto overflow-hidden rounded-[28px] border border-slate-200 bg-white shadow-[0_30px_80px_-40px_rgba(43,12,17,0.55)] lg:grid lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:min-h-[640px]">
+        {/* The deep panel: greets the person and rewrites one sentence as they answer. */}
+        <aside className="relative overflow-hidden px-6 py-7 sm:px-9 sm:py-9 lg:py-12 text-white flex flex-col justify-center"
+          style={{ background: "linear-gradient(160deg, #8b2635, #5f1a24 55%, #2b0c11)" }}>
+          <span aria-hidden="true" className="pointer-events-none absolute -right-24 -bottom-24 h-80 w-80 rounded-full border-[28px] border-white/5" />
+          <span aria-hidden="true" className="pointer-events-none absolute -right-16 -top-20 h-60 w-60 rounded-full bg-[#e2c274]/20 blur-3xl" />
+          <div className="relative lg:text-center">
+            <div className="mb-6 lg:mb-10 flex lg:justify-center"><Logo variant="light" size="md" /></div>
+            <h1 className="text-[2rem] sm:text-[2.5rem] lg:text-[2.9rem] font-extrabold leading-[1.05] tracking-tight">
+              {done ? `You're in, ${name}!` : `Welcome, ${name}!`}
+            </h1>
+            <p aria-live="polite" className="mt-3 lg:mt-5 text-[17px] sm:text-xl lg:text-[1.35rem] font-semibold leading-snug text-white/95 max-w-md lg:mx-auto">
+              {summary}
+            </p>
+            <div className="mt-6 lg:mt-10 flex gap-1.5 lg:justify-center" aria-label={`Step ${Math.min(Math.max(step, 0), QUESTIONS)} of ${QUESTIONS}`}>
+              {Array.from({ length: QUESTIONS }, (_, i) => (
+                <span key={i} className={cls("h-1.5 rounded-full transition-all duration-500", i < Math.min(step, QUESTIONS) || done ? "w-8 bg-[#e2c274]" : "w-4 bg-white/25")} />
+              ))}
             </div>
-          )}
+          </div>
+        </aside>
 
-          {/* Step 1: About You */}
-          {step === 1 && (
-            <div className="space-y-4">
+        {/* The bright panel: one question at a time. */}
+        <section className="flex flex-col px-5 py-7 sm:px-10 sm:py-10">
+          <div key={step} className="ll-step flex-1">
+            {step === 0 && (
               <div>
-                <h2 className="text-base font-semibold text-slate-900 mb-0.5">About you</h2>
-                <p className="text-sm text-slate-500">Just the basics — you can fill in more on your profile later.</p>
+                <Question title="Four quick questions" hint="Your answers fill in your profile, so leaders near you can find you." />
+                <ul className="space-y-3">
+                  {[
+                    { icon: <User size={20} />, t: "Who you are", b: "Your name and a photo, so people can put a face to it." },
+                    { icon: <Compass size={20} />, t: "Where you lead", b: "Your work and the spheres you influence." },
+                    { icon: <MapPin size={20} />, t: "Where you're based", b: "So we can connect you with your nation and city." },
+                    { icon: <Sparkles size={20} />, t: "Your journey", b: "Whether you've been through the Leading Lights Experience." },
+                  ].map((x) => (
+                    <li key={x.t} className="flex items-start gap-3 rounded-2xl border border-slate-200 px-4 py-3.5">
+                      <span className="mt-0.5 text-[#b8862e]">{x.icon}</span>
+                      <span>
+                        <span className="block text-[16px] font-semibold text-slate-900">{x.t}</span>
+                        <span className="block text-sm text-slate-500 mt-0.5">{x.b}</span>
+                      </span>
+                    </li>
+                  ))}
+                </ul>
               </div>
-              <div className="grid grid-cols-2 gap-3">
-                <Input
-                  label="First Name"
-                  placeholder="e.g. Sarah"
-                  value={form.firstName}
-                  onChange={(e) => setForm({ ...form, firstName: e.target.value })}
-                />
-                <Input
-                  label="Last Name"
-                  placeholder="e.g. Johnson"
-                  value={form.lastName}
-                  onChange={(e) => setForm({ ...form, lastName: e.target.value })}
-                />
-              </div>
-              <Input
-                label="Profession"
-                placeholder="e.g. Teacher, Engineer, Pastor"
-                value={form.profession}
-                onChange={(e) => setForm({ ...form, profession: e.target.value })}
-              />
-              <div>
-                <p className="text-xs font-semibold text-slate-700 mb-2">Sphere(s) of Influence <span className="text-slate-400 font-normal">— where you lead (e.g. business, education, government)</span></p>
-                <div className="flex flex-col gap-1.5">
+            )}
+
+            {step === 1 && (
+              <section className="space-y-6">
+                <Question title="What should we call you?" hint="The name the network will see." />
+                <div className="grid grid-cols-2 gap-3">
+                  <label className="block"><span className={label}>First name</span>
+                    <input className={input} value={form.firstName} autoComplete="given-name" onChange={(e) => setForm((f) => ({ ...f, firstName: e.target.value }))} /></label>
+                  <label className="block"><span className={label}>Last name</span>
+                    <input className={input} value={form.lastName} autoComplete="family-name" onChange={(e) => setForm((f) => ({ ...f, lastName: e.target.value }))} /></label>
+                </div>
+                <div className="rounded-2xl border border-slate-200 p-4 flex items-center gap-4">
+                  <ImageUpload
+                    currentUrl={photo}
+                    storagePath={`avatars/${profile.id}`}
+                    shape="circle"
+                    size="md"
+                    cropAspect={1}
+                    onUploadComplete={async (url) => {
+                      setPhoto(url);
+                      await updateDoc(doc(db, COLLECTIONS.USERS, profile.id), { photoURL: url, updatedAt: serverTimestamp() });
+                    }}
+                  />
+                  <div>
+                    <p className="text-[15px] font-semibold text-slate-900">Add a photo <span className="font-normal text-slate-400">(optional)</span></p>
+                    <p className="text-sm text-slate-500 mt-0.5">Tap the circle. A clear face photo helps people recognise you.</p>
+                  </div>
+                </div>
+              </section>
+            )}
+
+            {step === 2 && (
+              <section className="space-y-5">
+                <Question title={`Where do you lead, ${name}?`} hint="Your work, and the spheres of society you influence." aside="Pick any" />
+                <label className="block"><span className={label}>What do you do? <span className="font-normal text-slate-400">(optional)</span></span>
+                  <input className={input} value={form.profession} placeholder="Teacher, engineer, pastor, nurse…" onChange={(e) => setForm((f) => ({ ...f, profession: e.target.value }))} /></label>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   {SPHERES.map((s) => {
-                    const selected = form.sphereOfInfluence.includes(s);
-                    return (
-                      <button
-                        key={s}
-                        type="button"
-                        onClick={() => setForm((f) => ({
-                          ...f,
-                          sphereOfInfluence: selected
-                            ? f.sphereOfInfluence.filter((x) => x !== s)
-                            : [...f.sphereOfInfluence, s],
-                        }))}
-                        className={`flex items-center gap-2 px-3 py-2 rounded-xl border text-sm font-medium text-left transition-colors ${
-                          selected
-                            ? "border-indigo-400 bg-indigo-50 text-indigo-700"
-                            : "border-slate-200 text-slate-600 hover:border-slate-300"
-                        }`}
-                      >
-                        <div className={`w-4 h-4 rounded flex-shrink-0 flex items-center justify-center border ${selected ? "bg-indigo-600 border-indigo-600" : "border-slate-300"}`}>
-                          {selected && <Check className="w-2.5 h-2.5 text-white" />}
-                        </div>
-                        {s}
-                      </button>
-                    );
+                    const on = form.sphereOfInfluence.includes(s.label);
+                    return <Tile key={s.label} title={s.label} icon={s.icon} checked={on}
+                      onChange={() => setForm((f) => ({ ...f, sphereOfInfluence: on ? f.sphereOfInfluence.filter((x) => x !== s.label) : [...f.sphereOfInfluence, s.label] }))} />;
                   })}
                 </div>
-              </div>
-              <div>
-                <p className="text-xs font-semibold text-slate-700 mb-2">Have you completed the Leading Lights Experience training?</p>
-                <div className="flex gap-3">
-                  {[{ label: "Yes", value: true }, { label: "No", value: false }].map((opt) => (
-                    <label
-                      key={opt.label}
-                      className={`flex items-center gap-2 px-4 py-2 rounded-xl border cursor-pointer text-sm font-semibold transition-colors ${
-                        form.participatingInTraining === opt.value
-                          ? "border-indigo-400 bg-indigo-50 text-indigo-700"
-                          : "border-slate-200 text-slate-500 hover:border-slate-300"
-                      }`}
-                    >
-                      <input
-                        type="radio"
-                        name="participatingInTraining"
-                        checked={form.participatingInTraining === opt.value}
-                        onChange={() => setForm({ ...form, participatingInTraining: opt.value })}
-                        className="hidden"
-                      />
-                      {opt.label}
-                    </label>
-                  ))}
+              </section>
+            )}
+
+            {step === 3 && (
+              <section className="space-y-5">
+                <Question title="Where are you based?" hint="We'll connect you with leaders in your nation and city." />
+                <label className="block"><span className={label}>Nation</span>
+                  <select className={input} value={form.nationId} onChange={(e) => { setForm((f) => ({ ...f, nationId: e.target.value, cityId: "" })); setError(null); }}>
+                    <option value="">Choose your nation…</option>
+                    {nations.map((n) => <option key={n.id} value={n.id}>{n.name}</option>)}
+                  </select></label>
+                {form.nationId && (
+                  <label className="block"><span className={label}>City <span className="font-normal text-slate-400">(optional)</span></span>
+                    <select className={input} value={form.cityId} onChange={(e) => setForm((f) => ({ ...f, cityId: e.target.value }))}>
+                      <option value="">Choose your city…</option>
+                      {filteredCities.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+                      <option value="other">My city isn&apos;t listed…</option>
+                    </select></label>
+                )}
+                {form.cityId === "other" && (
+                  <input className={input} value={customCity} placeholder="Type your city" onChange={(e) => setCustomCity(e.target.value)} />
+                )}
+              </section>
+            )}
+
+            {step === 4 && (
+              <section>
+                <Question title="Have you been through the Leading Lights Experience?" hint="The weekend where leaders discover and activate their purpose." />
+                <div role="radiogroup" aria-label="Leading Lights Experience" className="grid grid-cols-1 gap-3">
+                  <Tile type="radio" title="Yes, I have" body="You're part of the family. Welcome back." icon={<Sparkles size={20} />} checked={form.training === "yes"} onChange={() => { setForm((f) => ({ ...f, training: "yes" })); setError(null); }} />
+                  <Tile type="radio" title="Not yet" body="We'll let you know when the next weekend is near you." icon={<Compass size={20} />} checked={form.training === "no"} onChange={() => { setForm((f) => ({ ...f, training: "no" })); setError(null); }} />
                 </div>
-              </div>
-              <div className="flex gap-2 pt-2">
-                <Button variant="secondary" className="flex-1" onClick={() => setStep(0)}>Back</Button>
-                <Button className="flex-1" onClick={() => setStep(2)}>
-                  Continue <ChevronRight className="w-4 h-4" />
-                </Button>
-              </div>
-            </div>
-          )}
+              </section>
+            )}
 
-          {/* Step 2: Location */}
-          {step === 2 && (
-            <div className="space-y-4">
-              <div>
-                <h2 className="text-base font-semibold text-slate-900 mb-0.5">Where are you based?</h2>
-                <p className="text-sm text-slate-500">This helps connect you with your local Leading Lights community.</p>
-              </div>
-              <Select
-                label="Nation"
-                value={form.nationId}
-                onChange={(e) => setForm({ ...form, nationId: e.target.value, cityId: "" })}
-              >
-                <option value="">Select your nation…</option>
-                {nations.map((n) => <option key={n.id} value={n.id}>{n.name}</option>)}
-              </Select>
-              <Select
-                label="City"
-                value={form.cityId}
-                onChange={(e) => { setForm({ ...form, cityId: e.target.value }); setCustomCity(""); }}
-                disabled={!form.nationId}
-              >
-                <option value="">Select your city…</option>
-                {filteredCities.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
-                <option value="other">My city isn't listed…</option>
-              </Select>
-              {form.cityId === "other" && (
-                <Input
-                  label="Enter your city"
-                  placeholder="e.g. Abuja"
-                  value={customCity}
-                  onChange={(e) => setCustomCity(e.target.value)}
-                  autoFocus
-                />
-              )}
-              {nations.length === 0 && (
-                <p className="text-xs text-amber-600 bg-amber-50 rounded-lg px-3 py-2">
-                  No nations have been added yet. An admin will assign your location.
-                </p>
-              )}
-              <div className="flex gap-2 pt-2">
-                <Button variant="secondary" className="flex-1" onClick={() => setStep(1)}>Back</Button>
-                <Button className="flex-1" onClick={saveAndContinue} loading={saving}>
-                  Save & Finish <ChevronRight className="w-4 h-4" />
-                </Button>
-              </div>
-            </div>
-          )}
+            {done && (
+              <section>
+                <div className="flex justify-center mb-2"><StepRings filled={QUESTIONS} done size={130} /></div>
+                <Question title="Here's where to start" hint={profile.isActive ? "Your profile is set up." : "Your profile is set up. The team will approve your account shortly."} />
+                {profile.isActive && (
+                  <ul className="space-y-2.5">
+                    {[
+                      { href: `/profile/${profile.id}`, icon: <UserCircle size={20} />, t: "Finish your profile", b: "Add a headline, your story and links." },
+                      { href: "/community/directory", icon: <Users size={20} />, t: "Meet leaders near you", b: place ? `Leaders in ${nation?.name}.` : "Leaders around the world." },
+                      { href: "/events", icon: <Calendar size={20} />, t: "See what's coming up", b: "Weekends, live broadcasts and gatherings." },
+                      { href: UNIVERSITY, icon: <BookOpen size={20} />, t: "Start a free course", b: "Leading Lights University." },
+                    ].map((o) => (
+                      <li key={o.t}>
+                        <Link href={o.href} className="flex items-center gap-3 rounded-2xl border-[1.5px] border-slate-200 px-4 py-3.5 hover:border-indigo-300 hover:bg-indigo-50/50 transition-colors">
+                          <span className="text-[#b8862e]">{o.icon}</span>
+                          <span className="flex-1"><span className="block text-[15px] font-semibold text-slate-900">{o.t}</span><span className="block text-sm text-slate-500">{o.b}</span></span>
+                          <ArrowRight size={16} className="text-slate-400" aria-hidden="true" />
+                        </Link>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+                <button type="button" onClick={() => router.replace(profile.isActive ? "/dashboard" : "/pending-approval")}
+                  className="mt-7 flex w-full items-center justify-center gap-2 h-12 rounded-xl bg-indigo-600 text-white text-[15px] font-bold hover:bg-indigo-700 transition-colors">
+                  {profile.isActive ? "Go to my home" : "Continue"} <ArrowRight size={17} aria-hidden="true" />
+                </button>
+              </section>
+            )}
+          </div>
 
-          {/* Step 3: Done */}
-          {step === 3 && (
-            <div className="text-center py-4 space-y-4">
-              <div className="w-16 h-16 rounded-full bg-green-100 flex items-center justify-center mx-auto">
-                <Check className="w-8 h-8 text-green-600" />
+          {!done && (
+            <div className="mt-8">
+              {error && <p role="alert" className="text-sm text-red-700 mb-3">{error}</p>}
+              <div className="flex items-center gap-3">
+                {step > 1 && (
+                  <button type="button" onClick={() => { setError(null); setStep((s) => s - 1); }} disabled={saving} aria-label="Back"
+                    className="h-12 w-12 shrink-0 rounded-full border border-slate-300 bg-white text-slate-700 flex items-center justify-center hover:bg-slate-50">
+                    <ArrowLeft size={18} />
+                  </button>
+                )}
+                <span className="flex-1" />
+                <button type="button" onClick={later} disabled={saving} className="px-3 h-12 whitespace-nowrap text-[15px] font-semibold text-indigo-700 hover:text-indigo-900">
+                  {step === 0 ? "Maybe later" : "Skip for now"}
+                </button>
+                <button type="button" onClick={next} disabled={saving}
+                  className="h-12 min-w-[8.5rem] px-6 whitespace-nowrap rounded-xl bg-indigo-600 text-white text-[15px] font-bold inline-flex items-center justify-center gap-2 hover:bg-indigo-700 transition-colors disabled:opacity-60">
+                  {saving && <Loader2 size={18} className="animate-spin" aria-hidden="true" />}
+                  {step === 0 ? "Let's go" : step === QUESTIONS ? "Finish" : "Continue"}
+                  {!saving && <ArrowRight size={17} aria-hidden="true" />}
+                </button>
               </div>
-              <div>
-                <h2 className="text-lg font-bold text-slate-900">You're all set!</h2>
-                <p className="text-sm text-slate-500 mt-1">
-                  Welcome to the Leading Lights global community, {form.firstName || (profile.displayName ?? "").split(" ")[0]}.
-                </p>
-              </div>
-              <div className="space-y-2 text-left bg-slate-50 rounded-xl p-4">
-                <p className="text-xs font-semibold text-slate-700 mb-2">What to do next:</p>
-                {[
-                  "Complete your profile to help others find you",
-                  "Explore the member directory",
-                  "Join a group",
-                  "Connect with members around the world",
-                  "Take courses at Leading Lights University (to teach one, apply to be a teacher there)",
-                  "Share a project, ministry, or cause you're working on",
-                ].map((item) => (
-                  <div key={item} className="flex items-center gap-2 text-sm text-slate-600">
-                    <div className="w-1.5 h-1.5 rounded-full bg-indigo-500 flex-shrink-0" />
-                    {item}
-                  </div>
-                ))}
-              </div>
-              <Button className="w-full" onClick={() => router.replace(profile?.isActive ? "/dashboard" : "/pending-approval")}>
-                {profile?.isActive ? "Go to Dashboard" : "Continue"}
-              </Button>
             </div>
           )}
-        </div>
+        </section>
       </div>
     </div>
   );

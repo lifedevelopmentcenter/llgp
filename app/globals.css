@@ -282,3 +282,12 @@
   to   { opacity: 1; transform: translateY(0); }
 }
 .animate-slide-up { animation: slide-up 0.25s ease-out; }
+
+/* Onboarding: each step slides in; rings breathe; the finish ripples. */
+@keyframes ll-step { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+.ll-step { animation: ll-step 0.35s ease-out both; }
+@keyframes ll-breathe { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.18); } }
+.ll-breathe { transform-box: fill-box; transform-origin: center; animation: ll-breathe 2.4s ease-in-out infinite; }
+@keyframes ll-ripple { 0% { transform: scale(0.08); opacity: 0; } 12% { opacity: 0.9; } 100% { transform: scale(1); opacity: 0; } }
+.ll-ripple { transform-box: fill-box; transform-origin: center; animation: ll-ripple 4.8s cubic-bezier(0.22, 0.61, 0.36, 1) infinite; }
+@media (prefers-reduced-motion: reduce) { .ll-step, .ll-breathe { animation: none; } .ll-ripple { animation: none; opacity: 0; } }
