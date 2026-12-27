@@ -129,10 +129,55 @@ service cloud.firestore {
     }
 
     // ── Users ─────────────────────────────────────────────────
+    // Fields only admins may set: approval, role and program membership.
+    function privilegedUserKeys() {
+      return ['role', 'isActive', 'isVenture100', 'isLLGLI', 'llgliCohort', 'globalResponsibilities', 'globalOpsNotes', 'emailVerified', 'inviteToken'];
+    }
+
+    // A new account starts as an unapproved participant. It may only say its email is
+    // confirmed when the sign-in token says so (Google accounts, or after the email link).
+    function validNewUser() {
+      let d = request.resource.data;
+      return d.get('isActive', false) == false
+        && d.get('role', 'participant') == 'participant'
+        && !d.keys().hasAny(['isVenture100', 'isLLGLI', 'llgliCohort', 'globalResponsibilities', 'globalOpsNotes', 'inviteToken'])
+        && (d.get('emailVerified', false) == false || request.auth.token.email_verified == true);
+    }
+
+    // Marking your own email as confirmed, once Firebase has confirmed it.
+    function confirmingOwnEmail() {
+      return request.resource.data.diff(resource.data).affectedKeys().hasOnly(['emailVerified', 'updatedAt'])
+        && request.resource.data.emailVerified == true
+        && request.auth.token.email_verified == true;
+    }
+
+    // Accepting an admin invite sent to your own email: switches the account on with the role
+    // and nation the admin chose, and nothing else.
+    function acceptingAdminInvite() {
+      let tok = request.resource.data.get('inviteToken', '');
+      let path = /databases/$(database)/documents/invitations/$(tok);
+      let inv = get(path).data;
+      return tok is string && tok != '' && exists(path)
+        && inv.adminInvite == true
+        && request.auth.token.email != null
+        && inv.email == request.auth.token.email.lower()
+        && request.resource.data.get('role', resource.data.role) == inv.get('preAssignedRole', resource.data.role)
+        && request.resource.data.diff(resource.data).affectedKeys()
+             .hasOnly(['isActive', 'role', 'nationId', 'nationName', 'cityId', 'cityName', 'inviteToken', 'updatedAt']);
+    }
+
     match /users/{userId} {
       allow read: if isMember() || (isAuth() && uid() == userId) || isGlobalAdmin();
-      allow create: if isAuth() && uid() == userId;
-      allow update: if isAuth() && (uid() == userId || isGlobalAdmin() || canAdministerGlobalTeamMember());
+      allow create: if (isAuth() && uid() == userId && validNewUser()) || isGlobalAdmin();
+      allow update: if isAuth() && (
+        (uid() == userId && (
+          !request.resource.data.diff(resource.data).affectedKeys().hasAny(privilegedUserKeys())
+          || confirmingOwnEmail()
+          || acceptingAdminInvite()
+        ))
+        || isGlobalAdmin()
+        || canAdministerGlobalTeamMember()
+      );
       allow delete: if isGlobalAdmin();
     }
 
@@ -385,10 +430,16 @@ service cloud.firestore {
     match /invitations/{token} {
       // Anyone (even unauthenticated) can read an invitation — needed for the /join page
       allow read: if true;
-      // Any authenticated user can create a member invite; admin creates via their own flow
-      allow create: if isAuth();
-      // Only the invited user (to mark used) or an admin can update
-      allow update: if isAuth();
+      // Approved members can create a plain member invite; only Global Admins can create
+      // admin invites (which switch the account on and can pre-assign a role or nation).
+      allow create: if isGlobalAdmin() || (isMember()
+        && request.resource.data.get('adminInvite', false) == false
+        && request.resource.data.get('invitedById', '') == uid()
+        && !request.resource.data.keys().hasAny(['preAssignedRole', 'preAssignedNationId', 'preAssignedNationName', 'preAssignedCityId', 'preAssignedCityName']));
+      // Anyone signed in may mark an invite used; only admins may change anything else.
+      allow update: if isGlobalAdmin() || (isAuth()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'usedAt'])
+        && request.resource.data.status == 'used');
       allow delete: if isGlobalAdmin();
     }
 

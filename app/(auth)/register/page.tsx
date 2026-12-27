@@ -28,6 +28,9 @@ function RegisterForm() {
   const inviteEmail = searchParams.get("email") ?? "";
 
   const [form, setForm] = useState({ name: "", email: inviteEmail, password: "", confirm: "" });
+  // Bot traps: a field people never see, and a minimum time to fill the form in.
+  const [website, setWebsite] = useState("");
+  const [openedAt] = useState(() => Date.now());
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
 
@@ -49,7 +52,7 @@ function RegisterForm() {
       await updateDoc(doc(db, COLLECTIONS.INVITATIONS, inviteToken), { status: "used", usedAt: serverTimestamp() });
       // Admin invite → auto-activate account
       if (inv.adminInvite) {
-        const updates: Record<string, unknown> = { isActive: true, updatedAt: serverTimestamp() };
+        const updates: Record<string, unknown> = { isActive: true, inviteToken, updatedAt: serverTimestamp() };
         if (inv.preAssignedRole) updates.role = inv.preAssignedRole;
         if (inv.preAssignedNationId) { updates.nationId = inv.preAssignedNationId; updates.nationName = inv.preAssignedNationName ?? null; }
         if (inv.preAssignedCityId) { updates.cityId = inv.preAssignedCityId; updates.cityName = inv.preAssignedCityName ?? null; }
@@ -64,6 +67,12 @@ function RegisterForm() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError("");
+    if (website.trim() || Date.now() - openedAt < 3000) {
+      // Almost certainly a bot: look like it worked, create nothing.
+      setLoading(true);
+      setTimeout(() => router.replace("/login"), 1200);
+      return;
+    }
     if (form.password !== form.confirm) { setError("Passwords do not match."); return; }
     if (form.password.length < 6) { setError("Password must be at least 6 characters."); return; }
     setLoading(true);
@@ -107,6 +116,9 @@ function RegisterForm() {
               readOnly={!!inviteEmail}
               className={inviteEmail ? "bg-slate-50" : ""}
             />
+            <div aria-hidden="true" style={{ position: "absolute", left: "-10000px", width: 1, height: 1, overflow: "hidden" }}>
+              <label>Website<input type="text" name="website" tabIndex={-1} autoComplete="off" value={website} onChange={(e) => setWebsite(e.target.value)} /></label>
+            </div>
             <Input label="Password" type="password" placeholder="At least 6 characters" value={form.password} onChange={set("password")} required />
             <Input label="Confirm password" type="password" placeholder="Repeat your password" value={form.confirm} onChange={set("confirm")} required />
 

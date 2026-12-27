@@ -4,6 +4,7 @@ import { getMessaging } from "firebase-admin/messaging";
 import { getAuth } from "firebase-admin/auth";
 import { getDatabase } from "firebase-admin/database";
 import { onDocumentCreated, onDocumentWritten } from "firebase-functions/v2/firestore";
+import { onSchedule } from "firebase-functions/v2/scheduler";
 
 initializeApp();
 const db = getFirestore();
@@ -170,4 +171,32 @@ export const onUserWritten = onDocumentWritten("users/{uid}", async (event) => {
   const u = await getAuth().getUser(event.params.uid).catch(() => null);
   if (u && (u.customClaims?.member === true) !== member)
     await getAuth().setCustomUserClaims(u.uid, { ...(u.customClaims ?? {}), member });
+});
+
+
+/*
+ * Sign-ups that never confirm their email are removed after 3 days, so fake
+ * addresses don't pile up in the approval list. Only touches accounts that are
+ * still unapproved AND were created with the email-confirmation step
+ * (emailVerified: false on the profile), and double-checks the sign-in record.
+ */
+export const cleanupUnconfirmedSignups = onSchedule({ schedule: "every day 03:30", timeZone: "America/Chicago" }, async () => {
+  const cutoff = Date.now() - 3 * 24 * 60 * 60 * 1000;
+  const snap = await db.collection("users").where("emailVerified", "==", false).get();
+  let removed = 0;
+  for (const d of snap.docs) {
+    const x = d.data();
+    const created = x.createdAt?.toMillis?.() ?? Date.now();
+    if (x.isActive !== false || created > cutoff) continue;
+    try {
+      const u = await getAuth().getUser(d.id);
+      if (u.emailVerified) { await d.ref.update({ emailVerified: true }); continue; }
+      await getAuth().deleteUser(d.id);
+    } catch (e: unknown) {
+      if ((e as { code?: string }).code !== "auth/user-not-found") { console.error("cleanup", d.id, e); continue; }
+    }
+    await d.ref.delete();
+    removed++;
+  }
+  console.log(`cleanupUnconfirmedSignups: removed ${removed}`);
 });

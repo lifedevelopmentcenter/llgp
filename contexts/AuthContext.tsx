@@ -7,6 +7,7 @@ import {
   createUserWithEmailAndPassword,
   signOut,
   sendPasswordResetEmail,
+  sendEmailVerification,
   updateProfile,
   GoogleAuthProvider,
   signInWithPopup,
@@ -120,10 +121,15 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       displayName,
       role: "participant",
       isActive: false,
+      emailVerified: false,
       createdAt: serverTimestamp() as any,
       updatedAt: serverTimestamp() as any,
     };
     await setDoc(doc(db, COLLECTIONS.USERS, cred.user.uid), newProfile);
+    // Confirm the address is real before the account reaches the approval list.
+    try {
+      await sendEmailVerification(cred.user, { url: `${window.location.origin}/pending-approval` });
+    } catch (e) { console.error("verification email", e); }
     return cred.user.uid;
   };
 
@@ -147,6 +153,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         photoURL: cred.user.photoURL ?? undefined,
         role: "participant" as const,
         isActive: false, // pending admin approval
+        emailVerified: cred.user.emailVerified, // Google has already confirmed the address
         createdAt: serverTimestamp(),
         updatedAt: serverTimestamp(),
       });

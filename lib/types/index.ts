@@ -171,6 +171,9 @@ export interface UserProfile {
 
   isActive: boolean;
   hasOnboarded?: boolean;
+  /** false until an email/password sign-up clicks the confirmation link; unconfirmed ones are removed after 3 days */
+  emailVerified?: boolean;
+  inviteToken?: string;
   createdAt: Timestamp;
   updatedAt: Timestamp;
 }

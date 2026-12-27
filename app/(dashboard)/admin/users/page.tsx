@@ -119,7 +119,9 @@ function UsersContent() {
   const filteredCities = cities.filter((c) => !editForm.nationId || c.nationId === editForm.nationId);
   const filteredHubs = hubs.filter((h) => !editForm.cityId || h.cityId === editForm.cityId);
 
-  const pendingUsers = users.filter((u) => !u.isActive);
+  // Email sign-ups appear here once they've confirmed their address; unconfirmed ones are removed after 3 days.
+  const pendingUsers = users.filter((u) => !u.isActive && u.emailVerified !== false);
+  const unconfirmedCount = users.filter((u) => !u.isActive && u.emailVerified === false).length;
 
   const approveUser = async (user: UserProfile) => {
     try {
@@ -146,6 +148,7 @@ function UsersContent() {
             <div className="w-2 h-2 rounded-full bg-amber-400 animate-pulse" />
             <p className="text-sm font-bold text-amber-900">{pendingUsers.length} account{pendingUsers.length !== 1 ? "s" : ""} pending approval</p>
           </div>
+          {unconfirmedCount > 0 && <p className="text-xs text-amber-800">Plus {unconfirmedCount} still to confirm their email (removed automatically after 3 days if they don&apos;t).</p>}
           <div className="space-y-2">
             {pendingUsers.map((user) => (
               <div key={user.id} className="flex items-center gap-3 bg-white rounded-xl px-3 py-2.5">
