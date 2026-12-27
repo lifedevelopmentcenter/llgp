@@ -30,20 +30,8 @@ export default function ModerationPage() {
   const [reports, setReports] = useState<Report[]>([]);
   const [spotlights, setSpotlights] = useState<Spotlight[]>([]);
 
-  // Access guard
-  if (profile && profile.role !== "global_admin") {
-    return (
-      <div className="flex items-center justify-center min-h-[60vh]">
-        <div className="text-center">
-          <Shield className="w-12 h-12 text-slate-300 mx-auto mb-3" />
-          <h2 className="text-lg font-bold text-slate-700">Access Denied</h2>
-          <p className="text-sm text-slate-400 mt-1">You do not have permission to view this page.</p>
-        </div>
-      </div>
-    );
-  }
-
   useEffect(() => {
+    if (profile?.role !== "global_admin") return;
     const load = async () => {
       try {
         const [reportsSnap, spotlightsSnap] = await Promise.all([
@@ -60,7 +48,20 @@ export default function ModerationPage() {
       }
     };
     load();
-  }, []);
+  }, [profile?.role]);
+
+  // Access guard
+  if (profile && profile.role !== "global_admin") {
+    return (
+      <div className="flex items-center justify-center min-h-[60vh]">
+        <div className="text-center">
+          <Shield className="w-12 h-12 text-slate-300 mx-auto mb-3" />
+          <h2 className="text-lg font-bold text-slate-700">Access Denied</h2>
+          <p className="text-sm text-slate-400 mt-1">You do not have permission to view this page.</p>
+        </div>
+      </div>
+    );
+  }
 
   // ── Report actions ──────────────────────────────────────────
   const dismissReport = async (reportId: string) => {
