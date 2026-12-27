@@ -11,8 +11,8 @@
  *   node scripts/send-invites.js --send [--limit=90]    send to everyone not yet invited
  *
  * Skipped: anyone who has already signed in, anyone already invited (invitedAt on the profile),
- * and the internal/test accounts below. The Resend free plan allows 100 emails a day, so the
- * default limit is 90; run again the next day to finish.
+ * and the internal/test accounts below. Resend is on a paid plan now, so --limit=500 sends everyone at once.
+ *   node scripts/send-invites.js --preview-to=me@x.com  send a sample to yourself (touches no account)
  * Resend key: read from scripts/.resend-key (gitignored) or RESEND_API_KEY.
  */
 const admin = require("firebase-admin");
@@ -21,6 +21,7 @@ const path = require("path");
 
 const SEND = process.argv.includes("--send");
 const ONLY = (process.argv.find((a) => a.startsWith("--only=")) || "").slice(7).trim().toLowerCase();
+const PREVIEW = (process.argv.find((a) => a.startsWith("--preview-to=")) || "").slice(13).trim();
 const LIMIT = Number((process.argv.find((a) => a.startsWith("--limit=")) || "--limit=90").slice(8));
 const FROM = "Leading Lights Network <leadinglights@hello.thelifedevelopmentcenter.org>";
 const REPLY_TO = "ldc@thelifedevelopmentcenter.org"; // Leading Lights is a Life Development Center programme
@@ -53,8 +54,8 @@ function emailHtml(name, link, email) {
 <tr><td style="background:#161617;padding:26px;text-align:center"><img src="${SITE}/brand/logo-mark.png" alt="Leading Lights" width="52" height="52" style="display:inline-block;border-radius:6px"><div style="font-family:Arial,sans-serif;color:#ffffff;font-weight:bold;font-size:18px;margin-top:10px">Leading Lights</div><div style="font-family:Arial,sans-serif;color:#e2c274;font-size:10px;letter-spacing:3px;margin-top:4px">GLOBAL NETWORK</div></td></tr>
 <tr><td style="padding:32px 32px 8px;font-size:17px;line-height:1.6">
 <p style="margin:0 0 16px">Dear ${esc(name)},</p>
-<p style="margin:0 0 16px">Leading Lights has a new home. We've moved our community from the old app to <b>leadinglightsnetwork.org</b>, and your account came with you.</p>
-<p style="margin:0 0 16px">There you can share updates, pray with leaders around the world, join your nation's group and follow live events.</p>
+<p style="margin:0 0 16px">We are moving the Leading Lights platform to a new home. The old Leading Lights app is being retired, and our whole community now lives at <b>leadinglightsnetwork.org</b>. Your account has already been moved for you.</p>
+<p style="margin:0 0 16px">On the new platform you can share updates and stories, pray with leaders around the world, connect with leaders in your nation, watch live broadcasts, and take free courses at Leading Lights University.</p>
 <p style="margin:0 0 24px">Passwords couldn't move across, so please set a new one to get in:</p>
 </td></tr>
 <tr><td align="center" style="padding:0 32px 24px"><a href="${link}" style="display:inline-block;background:#8b2635;color:#ffffff;text-decoration:none;font-family:Arial,sans-serif;font-weight:bold;font-size:16px;padding:14px 28px;border-radius:999px">Set my password</a></td></tr>
@@ -62,7 +63,7 @@ function emailHtml(name, link, email) {
 ${gmail ? `<p style="margin:0 0 12px">Using Gmail? You can skip the password: go to <a href="${SITE}/login" style="color:#8b2635">${SITE.replace("https://", "")}</a> and choose <b>Continue with Google</b>.</p>` : ""}
 <p style="margin:0 0 12px">Sign in with this email address: <b>${esc(email)}</b></p>
 <p style="margin:0">Questions? Just reply to this email.</p>
-<p style="margin:20px 0 0;color:#161617">With love,<br>Dr. Lanre Ijiwola<br>Life Development Center</p>
+<p style="margin:20px 0 0;color:#161617">With love,<br>Dr. Gregory Lan Ijiwola<br>Life Development Center</p>
 </td></tr>
 </table>
 <p style="font-family:Arial,sans-serif;font-size:12px;color:#8a8f99;margin:16px 0 0">You're receiving this because you were a member of the Leading Lights app. Leading Lights is a programme of Life Development Center.</p>
@@ -72,7 +73,9 @@ ${gmail ? `<p style="margin:0 0 12px">Using Gmail? You can skip the password: go
 function emailText(name, link, email) {
   return `Dear ${name},
 
-Leading Lights has a new home. We've moved our community from the old app to leadinglightsnetwork.org, and your account came with you.
+We are moving the Leading Lights platform to a new home. The old Leading Lights app is being retired, and our whole community now lives at leadinglightsnetwork.org. Your account has already been moved for you.
+
+On the new platform you can share updates and stories, pray with leaders around the world, connect with leaders in your nation, watch live broadcasts, and take free courses at Leading Lights University.
 
 Passwords couldn't move across, so please set a new one here:
 ${link}
@@ -82,14 +85,29 @@ ${/@(gmail|googlemail)\.com$/i.test(email) ? `Using Gmail? Skip the password and
 Questions? Just reply to this email.
 
 With love,
-Dr. Lanre Ijiwola
+Dr. Gregory Lan Ijiwola
 Life Development Center`;
 }
 
 async function main() {
-  if (SEND && !RESEND_KEY) {
+  if ((SEND || PREVIEW) && !RESEND_KEY) {
     console.error("No Resend key. Put it in scripts/.resend-key first.");
     process.exit(1);
+  }
+  if (PREVIEW) {
+    // A sample for the sender to look at: the button goes to the login page, no member is touched.
+    const r = await fetch("https://api.resend.com/emails", {
+      method: "POST",
+      headers: { Authorization: `Bearer ${RESEND_KEY}`, "Content-Type": "application/json" },
+      body: JSON.stringify({
+        from: FROM, to: [PREVIEW], reply_to: REPLY_TO,
+        subject: "[Preview] Leading Lights is moving to a new home",
+        html: emailHtml("Gregory", `${SITE}/login`, "member@example.com"),
+        text: emailText("Gregory", `${SITE}/login`, "member@example.com"),
+      }),
+    });
+    console.log(r.status, JSON.stringify(await r.json().catch(() => ({}))));
+    return;
   }
   const snap = await db.collection("users").where("migratedFrom", "==", "buddyboss").get();
   const todo = [];
@@ -121,7 +139,7 @@ async function main() {
         from: FROM,
         to: [t.email],
         reply_to: REPLY_TO,
-        subject: "Your Leading Lights account has moved",
+        subject: "Leading Lights is moving to a new home",
         html: emailHtml(t.name, link, t.email),
         text: emailText(t.name, link, t.email),
       }),
