@@ -37,6 +37,12 @@ if (!CSV) { console.error("Usage: node scripts/send-network-invites.js <list.csv
 
 admin.initializeApp({ credential: admin.credential.cert(require("./serviceAccount.json")) });
 const db = admin.firestore();
+// Frontline Contacts is the master opt-out list (one-click links + unsubscribe@ mailbox land there).
+const FRONTLINE_KEY = path.join(process.env.HOME, "Documents/APPS/LDC ONBOARDING PLATFORM/ldc-platform/ldc-workforce-onboarding-firebase-adminsdk-fbsvc-6929145d3c.json");
+const fl = admin.initializeApp({ credential: admin.credential.cert(require(FRONTLINE_KEY)) }, "frontline").firestore();
+const UNSUB_MAILBOX = "unsubscribe@hello.thelifedevelopmentcenter.org";
+const FRONTLINE = "https://frontline.thelifedevelopmentcenter.org";
+const flTokens = new Map(); // email -> unsubToken
 
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
 const tidy = (s) => {
@@ -60,8 +66,13 @@ function parseCsv(text) {
   return body.filter((r) => r.length > 1).map((r) => Object.fromEntries(head.map((h, i) => [h, r[i] || ""])));
 }
 
+function unsubLink(email) {
+  const t = flTokens.get(email);
+  return t ? `${FRONTLINE}/unsubscribe?t=${encodeURIComponent(t)}` : `mailto:${UNSUB_MAILBOX}?subject=Unsubscribe`;
+}
+
 function emailHtml(name, link, email) {
-  const unsub = `mailto:${REPLY_TO}?subject=Unsubscribe&body=${encodeURIComponent(email)}`;
+  const unsub = unsubLink(email);
   return `<!doctype html><html><body style="margin:0;background:#f5f2ea;font-family:Georgia,'Times New Roman',serif;color:#161617">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f5f2ea;padding:32px 12px"><tr><td align="center">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;background:#ffffff;border-radius:14px;overflow:hidden">
@@ -101,7 +112,7 @@ With love,
 Dr. Gregory Lan Ijiwola
 Life Development Center
 
-You're receiving this because you took part in or signed up for a Leading Lights event. To unsubscribe, reply with "Unsubscribe".`;
+You're receiving this because you took part in or signed up for a Leading Lights event. To unsubscribe: ${unsubLink(email)}`;
 }
 
 async function send(to, name, link) {
@@ -112,7 +123,9 @@ async function send(to, name, link) {
       from: FROM, to: [to], reply_to: REPLY_TO,
       subject: "Your invitation to the Leading Lights Global Network",
       html: emailHtml(name, link, to), text: emailText(name, link, to),
-      headers: { "List-Unsubscribe": `<mailto:${REPLY_TO}?subject=Unsubscribe>` },
+      headers: flTokens.get(to)
+        ? { "List-Unsubscribe": `<${FRONTLINE}/api/unsubscribe?t=${encodeURIComponent(flTokens.get(to))}>, <mailto:${UNSUB_MAILBOX}?subject=Unsubscribe>`, "List-Unsubscribe-Post": "List-Unsubscribe=One-Click" }
+        : { "List-Unsubscribe": `<mailto:${UNSUB_MAILBOX}?subject=Unsubscribe>` },
     }),
   });
   return { ok: res.ok, status: res.status, body: await res.text() };
@@ -131,6 +144,26 @@ async function main() {
   let t; do { const r = await admin.auth().listUsers(1000, t); r.users.forEach((u) => u.email && on.add(u.email.toLowerCase())); t = r.pageToken; } while (t);
   const sent = fs.existsSync(SENT_FILE) ? JSON.parse(fs.readFileSync(SENT_FILE, "utf8")) : {};
   const unsub = new Set(fs.existsSync(UNSUB_FILE) ? fs.readFileSync(UNSUB_FILE, "utf8").split(/\s+/).map((s) => s.toLowerCase()).filter(Boolean) : []);
+  // Opted out in Frontline, and give everyone else a one-click unsubscribe token.
+  const flSnap = await fl.collection("newsletterContacts").get();
+  const byEmail = new Map(flSnap.docs.map((d) => [(d.get("email") || "").toLowerCase(), d]));
+  for (const [e, d] of byEmail) if (d.get("optOut")) unsub.add(e);
+  const needTok = [];
+  for (const p of people) {
+    const d = byEmail.get((p.email || "").toLowerCase());
+    if (!d) continue;
+    if (d.get("unsubToken")) flTokens.set(p.email, d.get("unsubToken"));
+    else needTok.push(d);
+  }
+  if (SEND) for (let i = 0; i < needTok.length; i += 400) {
+    const b = fl.batch();
+    for (const d of needTok.slice(i, i + 400)) {
+      const tok = crypto.randomBytes(18).toString("base64url");
+      flTokens.set((d.get("email") || "").toLowerCase(), tok);
+      b.update(d.ref, { unsubToken: tok });
+    }
+    await b.commit();
+  }
   const todo = people.filter((p) => p.email && !on.has(p.email) && !sent[p.email] && !unsub.has(p.email));
   console.log(`In list: ${people.length}  on Network: ${people.filter((p) => on.has(p.email)).length}  sent before: ${people.filter((p) => sent[p.email]).length}  unsubscribed: ${people.filter((p) => unsub.has(p.email)).length}  to invite: ${todo.length}`);
   if (!SEND) return;
