@@ -84,7 +84,7 @@ export default function JoinPage() {
               <div className="bg-green-50 rounded-xl p-3 flex items-start gap-2 text-left">
                 <CheckCircle2 className="w-4 h-4 text-green-500 flex-shrink-0 mt-0.5" />
                 <p className="text-xs text-green-700">
-                  <span className="font-semibold">Admin invite</span> — your account will be activated immediately upon registration.
+                  <span className="font-semibold">Personal invitation</span>: your account is ready to use as soon as you sign up.
                 </p>
               </div>
             )}

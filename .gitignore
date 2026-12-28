@@ -52,3 +52,5 @@ scripts/*.csv
 # Claude Code local files
 .claude/
 scripts/.resend-key
+scripts/.network-invites-sent.json
+scripts/.unsubscribed.txt
