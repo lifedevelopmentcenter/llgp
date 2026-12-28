@@ -255,12 +255,15 @@ function UsersContent() {
             </Select>
 
             <Select label="City" value={editForm.cityId} onChange={(e) => setEditForm({ ...editForm, cityId: e.target.value, hubId: "" })} disabled={!editForm.nationId}>
-              <option value="">No city assigned</option>
+              <option value="">{!editForm.nationId ? "Choose a nation first" : filteredCities.length ? "No city assigned" : "No cities set up for this nation yet"}</option>
               {filteredCities.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
             </Select>
+            {editForm.nationId && filteredCities.length === 0 && (
+              <p className="-mt-1 text-xs text-slate-500">Add cities for this nation under Admin → Nations, then come back to assign one.</p>
+            )}
 
             <Select label="Hub" value={editForm.hubId} onChange={(e) => setEditForm({ ...editForm, hubId: e.target.value })} disabled={!editForm.cityId}>
-              <option value="">No hub assigned</option>
+              <option value="">{!editForm.cityId ? "Choose a city first" : filteredHubs.length ? "No hub assigned" : "No hubs set up for this city yet"}</option>
               {filteredHubs.map((h) => <option key={h.id} value={h.id}>{h.name}</option>)}
             </Select>
 

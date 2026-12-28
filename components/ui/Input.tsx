@@ -85,6 +85,7 @@ export function Select({ label, error, className, id, children, ...props }: Sele
         className={cn(
           "w-full px-3.5 py-2.5 rounded-xl border text-sm transition-colors duration-150 bg-white",
           "focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent",
+          "disabled:bg-slate-100 disabled:text-slate-400 disabled:cursor-not-allowed",
           error ? "border-red-400" : "border-slate-200",
           className
         )}
