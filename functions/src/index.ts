@@ -180,23 +180,37 @@ export const onUserWritten = onDocumentWritten("users/{uid}", async (event) => {
  * still unapproved AND were created with the email-confirmation step
  * (emailVerified: false on the profile), and double-checks the sign-in record.
  */
-export const cleanupUnconfirmedSignups = onSchedule({ schedule: "every day 03:30", timeZone: "America/Chicago" }, async () => {
+// Removes sign-ups that never confirmed their email: a password login, unconfirmed after 3 days, that is
+// not a network member, never finished onboarding, came by no invite, wasn't migrated, holds no role and
+// has no University activity. Walks Auth (not just profiles), so bots that call the sign-up API directly
+// and never create a profile are caught too.
+export const cleanupUnconfirmedSignups = onSchedule({ schedule: "every day 03:30", timeZone: "America/Chicago", timeoutSeconds: 540 }, async () => {
   const cutoff = Date.now() - 3 * 24 * 60 * 60 * 1000;
-  const snap = await db.collection("users").where("emailVerified", "==", false).get();
-  let removed = 0;
-  for (const d of snap.docs) {
-    const x = d.data();
-    const created = x.createdAt?.toMillis?.() ?? Date.now();
-    if (x.isActive !== false || created > cutoff) continue;
-    try {
-      const u = await getAuth().getUser(d.id);
-      if (u.emailVerified) { await d.ref.update({ emailVerified: true }); continue; }
-      await getAuth().deleteUser(d.id);
-    } catch (e: unknown) {
-      if ((e as { code?: string }).code !== "auth/user-not-found") { console.error("cleanup", d.id, e); continue; }
-    }
-    await d.ref.delete();
-    removed++;
+  const keep = new Set<string>();
+  for (const c of ["uniEnrollments", "uniRedemptions", "uniSubmissions", "uniQuizAttempts", "uniTranscripts", "uniAttendance", "uniFaculty"]) {
+    (await db.collection(c).select("userId", "uid", "linkedUid").get()).docs.forEach((d) => {
+      for (const f of ["userId", "uid", "linkedUid"]) { const v = d.get(f); if (typeof v === "string") keep.add(v); }
+    });
   }
+  (await db.collection("uniTeachers").select().get()).docs.forEach((d) => keep.add(d.id));
+  let removed = 0, token: string | undefined;
+  do {
+    const page = await getAuth().listUsers(1000, token);
+    for (const u of page.users) {
+      const providers = u.providerData.map((p) => p.providerId);
+      if (u.emailVerified || providers.length !== 1 || providers[0] !== "password") continue;
+      if (Date.parse(u.metadata.creationTime) > cutoff || keep.has(u.uid)) continue;
+      const ref = db.collection("users").doc(u.uid);
+      const x = (await ref.get()).data();
+      if (x && (x.isActive === true || x.hasOnboarded || x.inviteToken || x.invitedAt || x.migratedFrom
+          || (x.role && x.role !== "participant") || x.emailVerified === true)) continue;
+      try { await getAuth().deleteUser(u.uid); } catch (e: unknown) {
+        if ((e as { code?: string }).code !== "auth/user-not-found") { console.error("cleanup", u.uid, e); continue; }
+      }
+      if (x) await ref.delete();
+      removed++;
+    }
+    token = page.pageToken;
+  } while (token);
   console.log(`cleanupUnconfirmedSignups: removed ${removed}`);
 });
