@@ -428,8 +428,11 @@ service cloud.firestore {
 
     // ── Invitations ───────────────────────────────────────────
     match /invitations/{token} {
-      // Anyone (even unauthenticated) can read an invitation — needed for the /join page
-      allow read: if true;
+      // Anyone holding the link can open that one invitation: the /join page needs it.
+      // Listing them would hand out every email and working link, so only admins can,
+      // and members can list the ones they sent.
+      allow get: if true;
+      allow list: if isGlobalAdmin() || (isMember() && resource.data.invitedById == uid());
       // Approved members can create a plain member invite; only Global Admins can create
       // admin invites (which switch the account on and can pre-assign a role or nation).
       allow create: if isGlobalAdmin() || (isMember()
